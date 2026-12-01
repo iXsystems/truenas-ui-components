@@ -458,7 +458,10 @@ spec long-term. `component_conventions.md` has the rules for that half.
 `accessibleName` lives in `lib/a11y/accessible-name-testing.ts` and belongs
 alongside `axeResult` in any spec about naming: axe's naming rules only ask
 whether an element is named, so `aria-label="_"` passes them all. See
-`component_conventions.md`, "Asserting an accessible name in a spec".
+`component_conventions.md`, "Asserting an accessible name in a spec". It also
+resolves the name a button, a link or a menu item takes from its content,
+skipping `aria-hidden` subtrees, which is how `icon/icon-a11y.spec.ts` and
+`menu/menu-a11y.spec.ts` check that an icon adds nothing to it (#411).
 
 ### Scanning a component: `axeScan`
 

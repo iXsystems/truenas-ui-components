@@ -208,6 +208,23 @@ export class TnIconHarness extends ComponentHarness {
   }
 
   /**
+   * Gets the icon's accessible name, set through its `ariaLabel` input.
+   *
+   * @returns Promise resolving to the name, or null when the icon is decorative
+   *   (hidden from assistive technology).
+   *
+   * @example
+   * ```typescript
+   * const icon = await loader.getHarness(TnIconHarness.with({ name: 'alert' }));
+   * expect(await icon.getAriaLabel()).toBe('Warning');
+   * ```
+   */
+  async getAriaLabel(): Promise<string | null> {
+    const root = await this.root();
+    return root.getAttribute('aria-label');
+  }
+
+  /**
    * Clicks the icon.
    *
    * @returns Promise that resolves when the click action is complete.

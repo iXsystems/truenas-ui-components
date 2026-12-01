@@ -68,7 +68,7 @@ const meta: Meta<TnIconButtonComponent> = {
     },
     ariaLabel: {
       control: 'text',
-      description: 'Accessible label for the button',
+      description: 'Accessible label for the button. Without it the button is named by its tooltip, and failing that by its icon name, which warns in dev mode.',
     },
     onClick: { action: 'clicked' },
   },

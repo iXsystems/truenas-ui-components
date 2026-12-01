@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import type { AfterViewInit } from '@angular/core';
-import { Component, ElementRef, computed, inject, input, output, viewChild, ChangeDetectionStrategy } from '@angular/core';
+import { Component, ElementRef, computed, inject, input, output, viewChild, ChangeDetectionStrategy, isDevMode } from '@angular/core';
 import type { IconSize, IconLibraryType } from '../icon/icon.component';
 import { TnIconComponent } from '../icon/icon.component';
 import { TnTestIdDirective, type TnTestIdValue } from '../test-id';
@@ -17,6 +17,8 @@ import { defineFocusDelegate } from '../utils/focus-delegate';
   styleUrls: ['./icon-button.component.scss'],
 })
 export class TnIconButtonComponent implements AfterViewInit {
+  private static warnedNames = new Set<string>();
+
   // Button-related inputs
   disabled = input<boolean>(false);
   /** Compact variant with reduced padding, for dense contexts like toolbars. */
@@ -65,9 +67,33 @@ export class TnIconButtonComponent implements AfterViewInit {
     return result;
   });
 
+  /**
+   * The button's accessible name: `ariaLabel`, else the tooltip a sighted user
+   * reads, else the icon name (#411). The last is an icon ID rather than words,
+   * so falling back to it warns once per name in dev mode.
+   */
   effectiveAriaLabel = computed(() => {
-    return this.ariaLabel() || this.name() || 'Icon button';
+    const label = this.ariaLabel() || this.tooltip();
+    if (label) {
+      return label;
+    }
+    const name = this.name();
+    if (name) {
+      this.warnUnnamed(name);
+    }
+    return name || 'Icon button';
   });
+
+  private warnUnnamed(name: string): void {
+    if (!isDevMode() || TnIconButtonComponent.warnedNames.has(name)) {
+      return;
+    }
+    TnIconButtonComponent.warnedNames.add(name);
+    console.warn(
+      `[TrueNAS UI] tn-icon-button '${name}' has no ariaLabel or tooltip, so it is announced by its icon name. ` +
+      'Set ariaLabel to name it.'
+    );
+  }
 
   /**
    * Focuses the inner native `<button>`. Exposed as a public method so callers

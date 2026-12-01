@@ -140,6 +140,23 @@ export class TnIconButtonHarness extends ComponentHarness {
   }
 
   /**
+   * Gets the button's accessible name: its `ariaLabel`, else its `tooltip`,
+   * else its icon name.
+   *
+   * @returns Promise resolving to the button's `aria-label`.
+   *
+   * @example
+   * ```typescript
+   * const button = await loader.getHarness(TnIconButtonHarness.with({ name: 'power' }));
+   * expect(await button.getAriaLabel()).toBe('Power');
+   * ```
+   */
+  async getAriaLabel(): Promise<string | null> {
+    const button = await this.button();
+    return button.getAttribute('aria-label');
+  }
+
+  /**
    * Checks whether the icon button is disabled.
    *
    * @returns Promise resolving to true if the button is disabled.

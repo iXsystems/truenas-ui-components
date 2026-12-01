@@ -6,7 +6,7 @@ import { accessibleName } from './accessible-name-testing';
  * It exists for the same reason `axe-testing.spec.ts` does: this is an
  * assertion other assertions rest on, so a bug in it is a bug that makes OTHER
  * specs green. The cases below are the steps of the ARIA name calculation it
- * implements and the two ways each of them can produce nothing.
+ * implements and the ways each of them can produce nothing.
  */
 describe('accessibleName', () => {
   let root: HTMLElement;
@@ -146,6 +146,46 @@ describe('accessibleName', () => {
      */
     it('names nothing when it wraps an element a label cannot name', () => {
       const el = mount('<label>Volume<div id="subject" role="listbox"></div></label>');
+
+      expect(accessibleName(el)).toBeNull();
+    });
+  });
+
+  describe('name from content', () => {
+    it.each([
+      ['a button', '<button id="subject">Save</button>'],
+      ['a link', '<a id="subject" href="/x">Save</a>'],
+      ['a menu item', '<div id="subject" role="menuitem">Save</div>'],
+    ])('names %s from its text', (_kind, html) => {
+      expect(accessibleName(mount(html))).toBe('Save');
+    });
+
+    it('skips an aria-hidden subtree', () => {
+      const el = mount('<a id="subject" href="/x"><span aria-hidden="true">mdi-x</span> <span>Dashboard</span></a>');
+
+      expect(accessibleName(el)).toBe('Dashboard');
+    });
+
+    it('takes a descendant aria-label in place of its text', () => {
+      const el = mount('<button id="subject"><div role="img" aria-label="Warning"></div>Disk</button>');
+
+      expect(accessibleName(el)).toBe('Warning Disk');
+    });
+
+    it('loses to an aria-label on the element', () => {
+      const el = mount('<button id="subject" aria-label="Close">x</button>');
+
+      expect(accessibleName(el)).toBe('Close');
+    });
+
+    it('names nothing whose role does not take a name from content', () => {
+      const el = mount('<div id="subject">Save</div>');
+
+      expect(accessibleName(el)).toBeNull();
+    });
+
+    it('is null when every child is hidden', () => {
+      const el = mount('<button id="subject"><span aria-hidden="true">x</span></button>');
 
       expect(accessibleName(el)).toBeNull();
     });

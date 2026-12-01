@@ -21,10 +21,13 @@
  *   1. `aria-labelledby`, joining the referenced elements' text.
  *   2. `aria-label`.
  *   3. A native `<label>`, explicit (`for`) or wrapping, for a labelable control.
+ *   4. The name a button, a link or a menu item takes from its content (#411):
+ *      its text, skipping `aria-hidden` subtrees, with a descendant that carries
+ *      its own `aria-label` (an informative `tn-icon`) contributing that label.
  *
- * NOT implemented, deliberately: `title`, the content-derived name a button or a
- * link takes from its own text, and the recursion that lets an
- * `aria-labelledby` target be named by its OWN `aria-label`. Each is a real step
+ * NOT implemented, deliberately: `title`, CSS-hidden content, and the
+ * recursion that lets an `aria-labelledby` target be named by its OWN
+ * `aria-label`. Each is a real step
  * of the algorithm and none of them is reachable from the components this
  * guards; adding one on speculation would be a second, unexercised
  * implementation of a subtle algorithm — which is the failure
@@ -89,6 +92,51 @@ function nativeLabel(el: HTMLElement): string | null {
   return text !== '' ? text : null;
 }
 
+/** Roles that take their name from their content, among those this library renders. */
+const NAMED_FROM_CONTENT = ['button', 'link', 'menuitem'];
+
+/** The explicit role of `el`, or the implicit one for a button or a link. */
+function role(el: HTMLElement): string | null {
+  const explicit = attr(el, 'role');
+  if (explicit !== null) {
+    return explicit;
+  }
+  const tag = el.tagName.toLowerCase();
+  if (tag === 'button') {
+    return 'button';
+  }
+  return tag === 'a' && el.hasAttribute('href') ? 'link' : null;
+}
+
+/** The text `node` contributes to a name from content. */
+function contentText(node: Node): string {
+  if (node.nodeType === Node.TEXT_NODE) {
+    return node.textContent ?? '';
+  }
+  if (node.nodeType !== Node.ELEMENT_NODE) {
+    return '';
+  }
+  const el = node as HTMLElement;
+  if (el.getAttribute('aria-hidden') === 'true') {
+    return '';
+  }
+  const own = attr(el, 'aria-label');
+  if (own !== null) {
+    return ` ${own} `;
+  }
+  return Array.from(el.childNodes).map(contentText).join('');
+}
+
+/** The name `el` takes from its content, or `null` when its role takes none. */
+function nameFromContent(el: HTMLElement): string | null {
+  const elementRole = role(el);
+  if (elementRole === null || !NAMED_FROM_CONTENT.includes(elementRole)) {
+    return null;
+  }
+  const text = Array.from(el.childNodes).map(contentText).join('').replace(/\s+/g, ' ').trim();
+  return text !== '' ? text : null;
+}
+
 /**
  * The accessible name a screen reader would announce for `el`, or `null` when it
  * has none.
@@ -113,5 +161,5 @@ export function accessibleName(el: HTMLElement): string | null {
     }
   }
 
-  return attr(el, 'aria-label') ?? nativeLabel(el);
+  return attr(el, 'aria-label') ?? nativeLabel(el) ?? nameFromContent(el);
 }

@@ -1,11 +1,11 @@
 <div
   class="tn-icon"
-  role="img"
   tnTestIdType="icon"
   [tnTestId]="testId()"
-  [attr.aria-label]="effectiveAriaLabel()"
+  [attr.role]="informativeLabel() ? 'img' : null"
+  [attr.aria-label]="informativeLabel()"
+  [attr.aria-hidden]="informativeLabel() ? null : 'true'"
   [attr.title]="tooltip()">
-  
 
   @switch (iconResult().source) {
     <!-- Sprite icons (from generated sprite.svg) -->
