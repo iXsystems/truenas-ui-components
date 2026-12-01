@@ -112,6 +112,7 @@ const ROOT_ONLY_TOKENS: Record<string, string> = {
     + '@media block that is not itself a palette',
   '--tn-font-family-body': 'a font stack; the type scale is shared by every theme',
   '--tn-font-family-header': 'a font stack; the type scale is shared by every theme',
+  '--tn-font-size-xs': 'a font size; the type scale is shared by every theme (#410)',
 };
 
 /**

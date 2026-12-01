@@ -7,10 +7,22 @@ import { Meta } from '@storybook/addon-docs/blocks';
 The theme css file that ships with this library also includes typography related style rules. The TrueNAS font families and text styles are described below.
 
 ## Font Variables
-- --font-family-header
-- --font-family-body
-- --font-family-body2
-- --font-family-monospace
+- --tn-font-family-header
+- --tn-font-family-body
+- --tn-font-family-body2
+- --tn-font-family-monospace
+
+## Font Sizes
+Small text reads one of these tokens, declared in `:root` so they apply under every theme:
+
+| Token | Value | 14px root | 16px root | 20px root |
+|---|---|---|---|---|
+| --tn-font-size-xs | `max(12px, 0.75rem)` | 12px | 12px | 15px |
+| --tn-font-size-sm | `max(12px, 0.875rem)` | 12.25px | 14px | 17.5px |
+
+**Component text must not go below `--tn-font-size-xs`.** rem values are designed against a 16px root, but a consumer may run a smaller one: the TrueNAS web UI sets a 14px root, where a bare `0.75rem` renders at 10.5px. `max()` keeps the text at 12px there and still lets it grow when the user raises the browser's default font size.
+
+`font-size-floor.spec.ts` fails on any literal `font-size` in a component stylesheet that renders below 12px at a 14px root. A glyph that is not read as text, such as the menu's submenu caret, is listed there with its reason.
 
 ## Usage in Components
 Use CSS variables to apply text styles:
@@ -19,5 +31,9 @@ Use CSS variables to apply text styles:
 .my-component {
   font-family: var(--tn-font-family-body);
   color: var(--tn-fg1);
+}
+
+.my-component__hint {
+  font-size: var(--tn-font-size-xs, max(12px, 0.75rem));
 }
 ```
