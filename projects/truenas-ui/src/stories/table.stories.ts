@@ -948,12 +948,15 @@ export const WrappingAndFixedLayout: Story = {
     props: { ...args, tableData: longValueData, tableColumns: ['task', 'target', 'schedule'] },
     template: `
       <p style="margin-bottom: 8px;">
-        Long unbreakable values (dataset paths, cron descriptions) wrap by default rather than
-        being truncated. Toggle <code>[fixedLayout]</code> in Controls to give every column an
-        equal share instead of sizing them to their content, and narrow the preview past
-        <code>minColumnWidth × 3</code> to see the table scroll rather than shrink to unreadable
-        columns. That floor is opt-in — this story sets <code>[minColumnWidth]</code> to get it;
-        clear the control and the table keeps shrinking with its container instead.
+        Text wraps at spaces rather than being truncated. By default a column is never narrower
+        than the longest word in its cells, so a long unbreakable value (a dataset path) widens its
+        column, and a table that can't fit its container scrolls sideways. Toggle
+        <code>[fixedLayout]</code> in Controls to give every column an equal share instead of
+        sizing them to their content; then a value wider than its column wraps inside it. Narrow
+        the preview past <code>minColumnWidth × 3</code> to see the table scroll rather than
+        shrink to unreadable columns. That floor is opt-in — this story sets
+        <code>[minColumnWidth]</code> to get it; clear the control and the table keeps shrinking
+        with its container instead.
       </p>
       <tn-table
         [dataSource]="tableData"
@@ -985,6 +988,102 @@ export const WrappingAndFixedLayout: Story = {
     await expect(cell).toBeInTheDocument();
     await expect(getComputedStyle(cell.closest('.tn-table__cell-content')!).whiteSpace)
       .toBe('normal');
+  },
+};
+
+const auditData = [
+  {
+    service: 'Middleware',
+    user: 'truenas_admin',
+    event: 'AUTHENTICATION',
+    data: 'Credentials: Password Login',
+    path: '/mnt/tank/apps/production/postgresql/data/backups/nightly',
+  },
+  { service: 'SMB', user: 'root', event: 'CONNECT', data: 'Login', path: '/mnt/tank' },
+];
+
+export const WordWrapInNarrowContainer: Story = {
+  name: 'Word Wrap in a Narrow Container',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Both tables sit in a 360px container. With the default auto layout, text wraps at spaces and a column never gets narrower than its longest word, so `AUTHENTICATION` stays whole and the table scrolls sideways instead. Under `fixedLayout` the columns share the width equally whatever their content, so a path wider than its column wraps inside it.',
+      },
+    },
+  },
+  render: () => ({
+    props: { tableData: auditData },
+    template: `
+      <div data-testid="auto-layout" style="width: 360px;">
+        <tn-table
+          [dataSource]="tableData"
+          [displayedColumns]="['service', 'user', 'event', 'data']">
+          <ng-container tnColumnDef="service" label="Service">
+            <ng-template let-row tnCellDef>{{ row.service }}</ng-template>
+          </ng-container>
+          <ng-container tnColumnDef="user" label="User">
+            <ng-template let-row tnCellDef>{{ row.user }}</ng-template>
+          </ng-container>
+          <ng-container tnColumnDef="event" label="Event">
+            <ng-template let-row tnCellDef>{{ row.event }}</ng-template>
+          </ng-container>
+          <ng-container tnColumnDef="data" label="Event Data">
+            <ng-template let-row tnCellDef>{{ row.data }}</ng-template>
+          </ng-container>
+        </tn-table>
+      </div>
+      <div data-testid="fixed-layout" style="width: 360px; margin-top: 24px;">
+        <tn-table
+          [dataSource]="tableData"
+          [displayedColumns]="['service', 'path']"
+          [fixedLayout]="true">
+          <ng-container tnColumnDef="service" label="Service">
+            <ng-template let-row tnCellDef>{{ row.service }}</ng-template>
+          </ng-container>
+          <ng-container tnColumnDef="path" label="Path">
+            <ng-template let-row tnCellDef>{{ row.path }}</ng-template>
+          </ng-container>
+        </tn-table>
+      </div>
+    `,
+  }),
+  // Wrapping and column widths are layout, which jsdom does not do, so this is the only place
+  // they are checked. A text node's line count is the number of client rects its range returns.
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const lines = (text: string, host: HTMLElement): number => {
+      const content = within(host).getByText(text);
+      const range = document.createRange();
+      range.selectNodeContents(content);
+      return range.getClientRects().length;
+    };
+
+    // The ids are on the wrappers because `tn-table` does not keep a `data-testid` of its own.
+    const tableIn = (testId: string): HTMLElement =>
+      canvas.getByTestId(testId).querySelector('tn-table') as HTMLElement;
+
+    const autoHost = tableIn('auto-layout');
+    // A single word stays on one line, so its column is at least as wide as the word…
+    await expect(lines('AUTHENTICATION', autoHost)).toBe(1);
+    await expect(lines('truenas_admin', autoHost)).toBe(1);
+    // …which makes the table wider than its container, and the host scrolls.
+    await expect(autoHost.scrollWidth).toBeGreaterThan(autoHost.clientWidth);
+    // Multi-word text still wraps at its spaces, and its row grows to hold it.
+    await expect(lines('Credentials: Password Login', autoHost)).toBeGreaterThan(1);
+    const [wrappedRow, singleLineRow] = [
+      ...autoHost.querySelectorAll<HTMLElement>('.tn-table__row'),
+    ];
+    await expect(wrappedRow.getBoundingClientRect().height)
+      .toBeGreaterThan(singleLineRow.getBoundingClientRect().height);
+
+    const fixedHost = tableIn('fixed-layout');
+    // Under fixedLayout the long path breaks inside itself and fits its column: neither clipped by
+    // the cell nor pushing the table past its container.
+    await expect(lines(auditData[0].path, fixedHost)).toBeGreaterThan(1);
+    const pathContent = within(fixedHost).getByText(auditData[0].path);
+    await expect(pathContent.scrollWidth).toBeLessThanOrEqual(pathContent.clientWidth);
+    await expect(fixedHost.scrollWidth).toBeLessThanOrEqual(fixedHost.clientWidth);
   },
 };
 

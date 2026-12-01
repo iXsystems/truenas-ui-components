@@ -64,15 +64,22 @@
   border: 0 !important;
 }
 
-// `fixedLayout` opt-in. Cells wrap either way (see `__cell-content`); this additionally pins
-// equal-width columns, so no column can grow to dominate the row. Costs the auto layout's
-// content-proportional sizing, so it suits a table of similar-length values, not one with a
-// single long text column among short ones.
+// `fixedLayout` opt-in. Cells wrap at spaces either way (see `__cell-content`); this additionally
+// pins equal-width columns, so no column can grow to dominate the row, and breaks a token wider
+// than its column inside the token. Costs the auto layout's content-proportional sizing, so it
+// suits a table of similar-length values, not one with a single long text column among short ones.
 // Host-scoped (see above) — a plain `.tn-table--fixed-layout` selector would never match the host.
 :host(.tn-table--fixed-layout) {
   table {
     table-layout: fixed;
     width: 100%;
+  }
+
+  // Column widths here ignore content, so a token wider than its column has to break inside it.
+  // `break-word` would not: the cell's text is an anonymous flex item of `__cell-content`, whose
+  // automatic minimum width is its longest word, so the token overflowed and was clipped.
+  .tn-table__cell-content {
+    overflow-wrap: anywhere;
   }
 
   // Under fixed layout a column gets only what it claims, and `width: 1%` is taken literally —
@@ -362,8 +369,14 @@
     min-height: 24px;
     // Wrap by default: a cell that can't fit should get taller, not be silently truncated. A
     // table whose columns still can't fit overflows the host, which scrolls.
+    //
+    // `break-word`, not `anywhere`: the break points `anywhere` adds count toward min-content, so
+    // every cell's min-content fell to about one character and auto layout shrank each column to
+    // its nowrap header, splitting ordinary words mid-word and never overflowing the host (#413).
+    // `break-word` keeps a column at least as wide as its longest word. `fixedLayout` needs
+    // `anywhere` back — see `:host(.tn-table--fixed-layout)`.
     white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     overflow: hidden;
     // Focus rings on embedded controls (e.g. tn-checkbox in a selection
     // column) paint a few px outside the control's box; `overflow: hidden`
