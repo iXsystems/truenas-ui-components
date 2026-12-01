@@ -357,27 +357,26 @@ export const SelectionAcrossPages: Story = {
   }),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    // The checkbox labels are page-relative ("Select row 1" is whichever row is on top),
-    // which is what makes them a fair check that the ticks come back on the way home.
-    const row = (position: number): HTMLElement => canvas.getByLabelText(`Select row ${position}`);
+    // Each checkbox is named from its row's `name` cell, the table's first column.
+    const row = (name: string): HTMLElement => canvas.getByLabelText(`Select ${name}`);
     const summary = (): HTMLElement => canvas.getByText(/^Selected:/);
 
-    await userEvent.click(row(1));
+    await userEvent.click(row('Alice Johnson'));
     await expect(summary()).toHaveTextContent('Selected: Alice Johnson');
 
     // Page forward: a new `dataSource` array, and the tick on page one has to survive it.
     await userEvent.click(canvas.getByRole('button', { name: 'Next page' }));
     await expect(canvas.getByText('Carol Williams')).toBeInTheDocument();
-    await expect(row(1)).not.toBeChecked();
+    await expect(row('Carol Williams')).not.toBeChecked();
 
-    await userEvent.click(row(2));
+    await userEvent.click(row('David Brown'));
     await expect(summary()).toHaveTextContent('Selected: Alice Johnson, David Brown');
 
     // ...and back: the row selected on page one is still checked.
     await userEvent.click(canvas.getByRole('button', { name: 'Previous page' }));
     await expect(canvas.getByText('Alice Johnson')).toBeInTheDocument();
-    await expect(row(1)).toBeChecked();
-    await expect(row(2)).not.toBeChecked();
+    await expect(row('Alice Johnson')).toBeChecked();
+    await expect(row('Bob Smith')).not.toBeChecked();
   },
 };
 
