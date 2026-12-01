@@ -15,8 +15,9 @@ import {
  * These pin the DI route that replaced them.
  *
  * Every field of {@link TnTableLabels} is asserted individually rather than through one
- * "does the token reach the template" case: they are ten independent bindings, and a typo in any
- * one of them lands green against a spec that only reads `unsorted`.
+ * "does the token reach the template" case: they are independent bindings, and a typo in any
+ * one of them lands green against a spec that only reads `unsorted`. `selectAll` and `selectRow`
+ * are pinned in `table-selection-labels.spec.ts`, with the row names they carry.
  */
 @Component({
   selector: 'tn-table-labels-host',
@@ -63,12 +64,14 @@ describe('TnTableComponent labels', () => {
     details: 'Détails', sortAscending: 'Trier par ordre croissant',
     sortDescending: 'Trier par ordre décroissant', expand: 'Développer',
     expandRow: 'Développer la ligne', collapseRow: 'Réduire la ligne', actions: 'Actions de ligne',
+    selectAll: 'Tout sélectionner', selectRow: 'Sélectionner {row}',
   };
 
   const english: TnTableLabels = {
     sortBy: 'Sort by', unsorted: 'Unsorted', moreFields: 'More fields',
     details: 'Details', sortAscending: 'Sort ascending', sortDescending: 'Sort descending',
     expand: 'Expand', expandRow: 'Expand row', collapseRow: 'Collapse row', actions: 'Actions',
+    selectAll: 'Select all', selectRow: 'Select {row}',
   };
 
   type Fixture = ComponentFixture<LabelsHostComponent>;

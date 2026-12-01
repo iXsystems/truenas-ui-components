@@ -162,6 +162,13 @@ export interface TnTableLabels {
   collapseRow: string;
   /** Visually-hidden name for the row actions column. */
   actions: string;
+  /** The select-all checkbox, in both layouts. */
+  selectAll: string;
+  /**
+   * A row's selection checkbox, in both layouts. `{row}` is replaced with the row's name (see
+   * `rowLabel`), so a translation can put the name wherever its word order needs it.
+   */
+  selectRow: string;
 }
 
 /** English defaults used when no `TN_TABLE_LABELS` provider is registered. */
@@ -176,6 +183,8 @@ export const TN_TABLE_DEFAULT_LABELS: TnTableLabels = {
   expandRow: 'Expand row',
   collapseRow: 'Collapse row',
   actions: 'Actions',
+  selectAll: 'Select all',
+  selectRow: 'Select {row}',
 };
 
 /**
@@ -385,6 +394,21 @@ export class TnTableComponent<T = unknown> implements OnInit {
    * which is the part a consumer cannot add from the outside.
    */
   rowTestId = input<((row: T, index: number) => TnTestIdValue) | undefined>(undefined);
+
+  /**
+   * The row's name, as a screen reader should hear it — `{row}` in the `selectRow` label, so a
+   * row's checkbox is "Select plex" rather than "Select row 3".
+   *
+   * Without it, or when it returns a blank string, the name is the card-title column's value
+   * when that is a string, else "row N". The card-title value only works when the column key is
+   * also a property of the row; a title column that renders derived data through a `tnCellDef`
+   * needs this input. "row N" is a last resort: it is the row's position on the current page,
+   * which neither layout shows and every sort or filter changes.
+   *
+   * Bind a stable member, as for {@link rowTestId}:
+   * `[rowLabel]="rowLabel"` for a `rowLabel = (row: App) => row.name` on the host.
+   */
+  rowLabel = input<((row: T) => string) | undefined>(undefined);
 
   emptyMessage = input<string>('No data available');
 
@@ -1762,5 +1786,15 @@ export class TnTableComponent<T = unknown> implements OnInit {
 
   getCellValue(row: T, column: string): unknown {
     return (row as Record<string, unknown>)[column];
+  }
+
+  /** Name of a row's selection checkbox, in both layouts. See {@link rowLabel} for the fallbacks. */
+  protected rowSelectLabel(row: T, index: number): string {
+    const title = this.getCellValue(row, this.cardTitleColumn());
+    const name = [this.rowLabel()?.(row), title]
+      .find((value): value is string => typeof value === 'string' && value.trim() !== '')
+      ?? `row ${index + 1}`;
+    // A replacer function, so a `$` in the row's name is not read as a replacement pattern.
+    return this.labels().selectRow.replace('{row}', () => name);
   }
 }

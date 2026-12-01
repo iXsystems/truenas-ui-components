@@ -34,8 +34,8 @@
           (click)="onSelectAllHitAreaClick($event)">
           <tn-checkbox
             class="tn-table__checkbox"
-            label="Select all"
             testId="all-rows"
+            [label]="labels().selectAll"
             [disabled]="!canSelectAll()"
             [checked]="isAllSelected()"
             [indeterminate]="isIndeterminate()"
@@ -169,17 +169,13 @@
               class="tn-table__card-select"
               (click)="onRowSelectHitAreaClick($event, row)">
               <!--
-                Named from the card's title, not "Select row N": with `hideLabel` this is the
-                checkbox's entire accessible name, and a card list has no visible row numbers
-                to match it against. Falls back to the index when the title column renders
-                derived data through a `tnCellDef` and `getCellValue` has nothing to return —
-                the same case `getCardLabel()` already falls back for.
+                Named from the row, not "Select row N": with `hideLabel` this is the checkbox's
+                entire accessible name, and a card list has no visible row numbers to match it
+                against. `rowSelectLabel` has the fallbacks.
               -->
               <tn-checkbox
                 class="tn-table__checkbox"
-                [label]="
-                  'Select ' + (getCellValue(row, cardTitleColumn()) ?? 'row ' + (rowIdx + 1))
-                "
+                [label]="rowSelectLabel(row, rowIdx)"
                 [hideLabel]="true"
                 [testId]="rowSelectTestIds()[rowIdx]"
                 [checked]="isRowSelected(row)"
@@ -303,8 +299,8 @@
               (click)="onSelectAllHitAreaClick($event)">
               <tn-checkbox
                 class="tn-table__checkbox"
-                label="Select all rows"
                 testId="all-rows"
+                [label]="labels().selectAll"
                 [hideLabel]="true"
                 [disabled]="!canSelectAll()"
                 [checked]="isAllSelected()"
@@ -422,7 +418,7 @@
                 (click)="onRowSelectHitAreaClick($event, row)">
                 <tn-checkbox
                   class="tn-table__checkbox"
-                  [label]="'Select row ' + (rowIdx + 1)"
+                  [label]="rowSelectLabel(row, rowIdx)"
                   [hideLabel]="true"
                   [testId]="rowSelectTestIds()[rowIdx]"
                   [checked]="isRowSelected(row)"
