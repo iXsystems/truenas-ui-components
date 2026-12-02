@@ -1,22 +1,30 @@
 // Host-scoped rules — :host is required for emulated encapsulation to actually
 // reach the host element. Plain `.tn-table` selectors don't match the host.
+// A column flex box so a height or max-height set on the host (`tn-table { max-height: 400px }`)
+// bounds the scroller inside it, which then scrolls vertically as the host used to.
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
   position: relative;
   width: 100%;
-
-  // The table can't shrink below its columns' min-content, so on a narrow viewport it would
-  // otherwise overflow the host and be clipped with no way to reach the trailing columns.
-  // Lives here rather than on `.tn-table` (which carries the same class but, being the host,
-  // is matched by `_nghost` and never by the `_ngcontent` that a plain class rule compiles to).
-  overflow-x: auto;
-
-  // The radius lives here rather than on `__table`, which used `overflow: hidden` to clip it.
-  // That made the table the scrollport for its own sticky cells, so every pinned column stuck
-  // to a box that never scrolls. The host is what actually scrolls, and `overflow-x: auto`
-  // already clips to this radius, so moving it here keeps the rounded corners and lets
-  // `position: sticky` resolve against the right ancestor.
   border-radius: 4px;
+}
+
+// The scroll container. The table can't shrink below its columns' min-content, so on a narrow
+// viewport it would otherwise overflow and be clipped with no way to reach the trailing columns.
+//
+// Not the host: anything positioned in a scroll container scrolls with its content, so the edge
+// cues and the loading overlay sit in the host, over this element, and stay at the visible edges.
+//
+// The radius is clipped here rather than on `__table`, which used `overflow: hidden` to clip it.
+// That made the table the scrollport for its own sticky cells, so every pinned column stuck to a
+// box that never scrolls. This element is what actually scrolls, so `position: sticky` resolves
+// against it.
+.tn-table__scroller {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  border-radius: inherit;
 }
 
 // Fixed widths for the two structural edge columns.
@@ -103,8 +111,8 @@
   border: 1px solid var(--tn-lines);
 }
 
-// While loading, prevent interaction with the content behind the overlay — the backstop that
-// matters, because the overlay cannot be relied on to cover everything (see below).
+// While loading, prevent interaction with the content behind the overlay — a backstop for
+// anything the overlay does not cover, such as a page that has scrolled the host half out of view.
 //
 // This half only stops the POINTER. The template pairs it with `inert` on the same three
 // surfaces, which is what actually removes them from the tab order: `pointer-events: none`
@@ -118,12 +126,8 @@
 // host — it carries `[_nghost-*]` — never matches, so the rule had never applied.
 :host(.tn-table--loading) {
   // Every rendered surface, not just `__table` — card mode never renders that element, so
-  // scoping to it left the whole card layout live during a reload. That matters because the
-  // overlay above cannot be relied on: it is absolutely positioned inside the host, and with
-  // a consumer-set height (`tn-table { max-height: 400px }` over a long card list) it scrolls
-  // out of the visible strip, leaving a card's Details toggle, its checkbox or a projected
-  // row action clickable against stale data. The toolbar counts too — the sort picker and
-  // "Select all" sit above the cards and are equally live.
+  // scoping to it left the whole card layout live during a reload. The toolbar counts too —
+  // the sort picker and "Select all" sit above the cards and are equally live.
   .tn-table__table,
   .tn-table__cards,
   .tn-table__cards-toolbar {
@@ -489,11 +493,8 @@
   // Above the pinned columns (z-index 1-3), not merely later in the DOM. On a tie the sticky
   // columns would sit on top of the scrim and stay clickable during a reload.
   //
-  // Known limitation: the overlay is absolutely positioned inside the host, which is the scroll
-  // container, so on a horizontally scrolled table it scrolls with the content and stops covering
-  // the visible strip. Interaction is blocked regardless by the `--loading` rule below, so this
-  // is cosmetic; covering the viewport properly needs the table moved into an inner scrolling
-  // wrapper, which is a structural change beyond this layout work.
+  // Positioned in the host, outside `__scroller`, so it covers the visible strip however far the
+  // table is scrolled.
   &__loading-overlay {
     position: absolute;
     inset: 0;
@@ -509,6 +510,41 @@
 
   // The loading `pointer-events` backstop lives in the `:host(.tn-table--loading)` block near the
   // top of this file — it has to be host-scoped to match at all.
+
+  // Edge cues (#414). In the host, outside `__scroller`, so they stay at the visible edges while
+  // the table scrolls; `left`/`right` (past the pinned columns) and `bottom` (above a classic
+  // scrollbar) are set from the template.
+  //
+  // `z-index: 0` puts a cue above the scrolling cells, which are not positioned, and below every
+  // pinned cell (z-index 1-3): even where the inset is stale or the pinned groups overlap on a
+  // very narrow table, a pinned control is never under a cue.
+  //
+  // The shade is the body text color, so it reads against `--tn-bg2` in every palette — a
+  // shadow on a light one, a glow on a dark one.
+  &__scroll-cue {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 0;
+    width: 24px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+
+    &--start {
+      left: 0;
+      background: linear-gradient(to right, color-mix(in srgb, var(--tn-fg1) 22%, transparent), transparent);
+    }
+
+    &--end {
+      right: 0;
+      background: linear-gradient(to left, color-mix(in srgb, var(--tn-fg1) 22%, transparent), transparent);
+    }
+
+    &--visible {
+      opacity: 1;
+    }
+  }
 
   // Dense variant
   &--dense {
@@ -616,9 +652,9 @@
     &--clickable {
       cursor: pointer;
 
-      // An inset shadow, not an `outline`: the card's border box fills the host exactly, and
-      // `:host` has `overflow-x: auto` (which promotes `overflow-y` to auto), so the host
-      // clips at its padding box and an outline's left/right strokes were clipped away —
+      // An inset shadow, not an `outline`: the card's border box fills the scroller exactly,
+      // and `__scroller` is `overflow: auto`, so it clips at its padding box and an outline's
+      // left/right strokes were clipped away —
       // keyboard focus showed only the top and bottom rules. The table row solved the same
       // problem the same way; see `__row--active#{&}--clickable:focus-visible`.
       &:focus-visible {
@@ -774,7 +810,8 @@
     &__card-more-summary tn-icon,
     &__sort-icon,
     &__expand-icon,
-    &__row {
+    &__row,
+    &__scroll-cue {
       transition: none;
     }
 

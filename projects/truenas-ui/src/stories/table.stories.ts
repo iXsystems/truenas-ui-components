@@ -1067,8 +1067,9 @@ export const WordWrapInNarrowContainer: Story = {
     // A single word stays on one line, so its column is at least as wide as the word…
     await expect(lines('AUTHENTICATION', autoHost)).toBe(1);
     await expect(lines('truenas_admin', autoHost)).toBe(1);
-    // …which makes the table wider than its container, and the host scrolls.
-    await expect(autoHost.scrollWidth).toBeGreaterThan(autoHost.clientWidth);
+    // …which makes the table wider than its container, and its scroller scrolls.
+    const autoScroller = autoHost.querySelector('.tn-table__scroller') as HTMLElement;
+    await expect(autoScroller.scrollWidth).toBeGreaterThan(autoScroller.clientWidth);
     // Multi-word text still wraps at its spaces, and its row grows to hold it.
     await expect(lines('Credentials: Password Login', autoHost)).toBeGreaterThan(1);
     const [wrappedRow, singleLineRow] = [
@@ -1083,7 +1084,8 @@ export const WordWrapInNarrowContainer: Story = {
     await expect(lines(auditData[0].path, fixedHost)).toBeGreaterThan(1);
     const pathContent = within(fixedHost).getByText(auditData[0].path);
     await expect(pathContent.scrollWidth).toBeLessThanOrEqual(pathContent.clientWidth);
-    await expect(fixedHost.scrollWidth).toBeLessThanOrEqual(fixedHost.clientWidth);
+    const fixedScroller = fixedHost.querySelector('.tn-table__scroller') as HTMLElement;
+    await expect(fixedScroller.scrollWidth).toBeLessThanOrEqual(fixedScroller.clientWidth);
   },
 };
 
@@ -1400,6 +1402,7 @@ export const ScrollModePinnedColumns: Story = {
   play: async ({ canvasElement }) => {
     const host = canvasElement.querySelector('tn-table') as HTMLElement;
     const wrapper = host.parentElement as HTMLElement;
+    const scroller = host.querySelector('.tn-table__scroller') as HTMLElement;
 
     await expect(host.classList.contains('tn-table--scroll')).toBe(true);
 
@@ -1411,7 +1414,7 @@ export const ScrollModePinnedColumns: Story = {
     const assertPinnedAt = async (width: string): Promise<void> => {
       wrapper.style.width = width;
       await settle();
-      host.scrollLeft = 400;
+      scroller.scrollLeft = 400;
       await settle();
 
       const row = host.querySelector('.tn-table__row') as HTMLElement;
@@ -1457,6 +1460,24 @@ export const ScrollModePinnedColumns: Story = {
         );
         await expect(button.contains(topmost) || button === topmost).toBe(true);
       }
+
+      // The edge cues (#414) start where the pinned columns end, so neither sits over a pinned
+      // control. Only checked where the pinned groups leave a scrolling middle: below that the
+      // two groups overlap each other, and the cues' z-index keeps them under both.
+      if (dataBox.right < actionsCell.getBoundingClientRect().left) {
+        const startCue = host.querySelector('.tn-table__scroll-cue--start') as HTMLElement;
+        const endCue = host.querySelector('.tn-table__scroll-cue--end') as HTMLElement;
+        await expect(Math.round(startCue.getBoundingClientRect().left)).toBe(Math.round(dataBox.right));
+        await expect(Math.round(endCue.getBoundingClientRect().right))
+          .toBe(Math.round(actionsCell.getBoundingClientRect().left));
+      }
+      const checkbox = selectCell.querySelector('input') as HTMLElement;
+      const checkboxBox = checkbox.getBoundingClientRect();
+      const atCheckbox = document.elementFromPoint(
+        checkboxBox.left + checkboxBox.width / 2,
+        checkboxBox.top + checkboxBox.height / 2
+      );
+      await expect(selectCell.contains(atCheckbox)).toBe(true);
     };
 
     try {
@@ -1468,9 +1489,130 @@ export const ScrollModePinnedColumns: Story = {
       // the narrowest width the test uses, pre-scrolled, with the title column truncated — while
       // its own docs invite the reader to drag it narrower.
       wrapper.style.width = '460px';
-      host.scrollLeft = 0;
+      scroller.scrollLeft = 0;
       await settle();
     }
+  },
+};
+
+export const ScrollEdgeCues: Story = {
+  name: 'Scroll Edge Cues',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'A table wider than its container shows a fade at each edge that has columns hidden past it: on the right at the start, on both sides mid-scroll, on the left at the end. Overlay scrollbars — phones, tablets, macOS by default — show nothing until a scroll starts, so without the cue a table cut at the edge looks complete. The cues stay at the visible edges, start just inside any pinned columns, never take a click, and are hidden from assistive technology. A table that fits, like the second one here, shows neither.',
+      },
+    },
+  },
+  render: () => ({
+    props: { tableData: sampleData, editIcon: tnIconMarker('pencil', 'mdi') },
+    template: `
+      <div data-testid="overflowing" style="width: 360px;">
+        <tn-table
+          [dataSource]="tableData"
+          [displayedColumns]="['name', 'email', 'role', 'status']">
+          <ng-container tnColumnDef="name" label="Name">
+            <ng-template let-user tnCellDef>{{ user.name }}</ng-template>
+          </ng-container>
+          <ng-container tnColumnDef="email" label="Email">
+            <ng-template let-user tnCellDef>{{ user.email }}</ng-template>
+          </ng-container>
+          <ng-container tnColumnDef="role" label="Role">
+            <ng-template let-user tnCellDef>{{ user.role }}</ng-template>
+          </ng-container>
+          <ng-container tnColumnDef="status" label="Status">
+            <ng-template let-user tnCellDef>{{ user.status }}</ng-template>
+          </ng-container>
+          <ng-template tnRowActionsDef let-user>
+            <tn-icon-button [name]="editIcon" size="lg" ariaLabel="Edit" />
+          </ng-template>
+        </tn-table>
+      </div>
+      <div data-testid="fitting" style="width: 360px; margin-top: 24px;">
+        <tn-table [dataSource]="tableData" [displayedColumns]="['id', 'role']">
+          <ng-container tnColumnDef="id" label="ID">
+            <ng-template let-user tnCellDef>{{ user.id }}</ng-template>
+          </ng-container>
+          <ng-container tnColumnDef="role" label="Role">
+            <ng-template let-user tnCellDef>{{ user.role }}</ng-template>
+          </ng-container>
+        </tn-table>
+      </div>
+    `,
+  }),
+  // Position, overlap and hit-testing are layout, which jsdom does not do; the unit spec covers
+  // the state machine and axe, and this covers what the cues look like in a browser.
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const settle = async (): Promise<void> => {
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    };
+    const parts = (testId: string): {
+      scroller: HTMLElement; start: HTMLElement; end: HTMLElement;
+    } => {
+      const host = canvas.getByTestId(testId).querySelector('tn-table') as HTMLElement;
+      return {
+        scroller: host.querySelector('.tn-table__scroller') as HTMLElement,
+        start: host.querySelector('.tn-table__scroll-cue--start') as HTMLElement,
+        end: host.querySelector('.tn-table__scroll-cue--end') as HTMLElement,
+      };
+    };
+    const shown = (cue: HTMLElement): boolean => getComputedStyle(cue).opacity !== '0';
+
+    const { scroller, start, end } = parts('overflowing');
+    await settle();
+    await expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
+
+    const scrollTo = async (left: number): Promise<void> => {
+      scroller.scrollLeft = left;
+      await settle();
+      // Past the opacity transition, so `shown` reads where it lands.
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    };
+
+    try {
+      await scrollTo(0);
+      await expect(shown(start)).toBe(false);
+      await expect(shown(end)).toBe(true);
+
+      const max = scroller.scrollWidth - scroller.clientWidth;
+      await scrollTo(Math.round(max / 2));
+      await expect(shown(start)).toBe(true);
+      await expect(shown(end)).toBe(true);
+
+      // Mid-scroll, the cues are at the visible strip's edges — just inside the pinned name and
+      // actions columns — not wherever the content has scrolled them to.
+      const row = scroller.querySelector('.tn-table__row') as HTMLElement;
+      const pinnedName = row.querySelector('.tn-table__cell') as HTMLElement;
+      const actions = row.querySelector('.tn-table__actions-cell') as HTMLElement;
+      await expect(Math.round(start.getBoundingClientRect().left))
+        .toBe(Math.round(pinnedName.getBoundingClientRect().right));
+      await expect(Math.round(end.getBoundingClientRect().right))
+        .toBe(Math.round(actions.getBoundingClientRect().left));
+
+      // Never a hit target: what is under a cue's centre is the table, not the cue.
+      for (const cue of [start, end]) {
+        await expect(getComputedStyle(cue).pointerEvents).toBe('none');
+        const box = cue.getBoundingClientRect();
+        const under = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        await expect(cue.contains(under)).toBe(false);
+      }
+      await expect(start.getAttribute('aria-hidden')).toBe('true');
+
+      await scrollTo(max);
+      await expect(shown(start)).toBe(true);
+      await expect(shown(end)).toBe(false);
+    } finally {
+      scroller.scrollLeft = 0;
+      await settle();
+    }
+
+    const fitting = parts('fitting');
+    await expect(fitting.scroller.scrollWidth).toBeLessThanOrEqual(fitting.scroller.clientWidth);
+    await expect(shown(fitting.start)).toBe(false);
+    await expect(shown(fitting.end)).toBe(false);
   },
 };
 
