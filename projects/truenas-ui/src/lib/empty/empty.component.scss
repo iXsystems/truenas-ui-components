@@ -21,7 +21,7 @@
   }
 
   .tn-empty__description {
-    font-size: 0.8125rem;
+    font-size: var(--tn-font-size-sm, max(12px, 0.875rem));
   }
 
   .tn-empty__icon {

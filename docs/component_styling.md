@@ -58,6 +58,15 @@ var(--tn-icon-lg)   // 24px - Large icons
 var(--tn-icon-xl)   // 32px - Extra large icons
 ```
 
+### Font Sizes
+
+```scss
+var(--tn-font-size-xs, max(12px, 0.75rem))    // 12px at a 14px or 16px root; hints, errors, badges
+var(--tn-font-size-sm, max(12px, 0.875rem))   // 14px at a 16px root, 12.25px at 14px
+```
+
+Declared in `:root`. **Component text must not go below `--tn-font-size-xs`.** A consumer may run a root smaller than 16px — the TrueNAS web UI runs 14px — where a bare `0.75rem` is 10.5px. Small text reads a token rather than a rem literal, with the token's own value as the fallback. `theme/font-size-floor.spec.ts` fails on a literal `font-size` below 12px at a 14px root; a glyph that is not read as text goes in its `GLYPH_SIZES` with the reason.
+
 ## BEM Naming Convention
 
 Use BEM (Block Element Modifier) for CSS class names:
@@ -324,6 +333,8 @@ $spacing-xl: 32px;
 ```
 
 ## Typography
+
+Small text uses the font-size tokens above, never a size below `--tn-font-size-xs`.
 
 ```scss
 // Font sizes

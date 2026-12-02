@@ -11,7 +11,7 @@
   @include error-row.message;
 
   color: var(--tn-error, var(--tn-red, #bd2626));
-  font-size: 0.75rem;
+  font-size: var(--tn-font-size-xs, max(12px, 0.75rem));
   line-height: 1.4;
   margin: 0;
 }

@@ -176,6 +176,14 @@
   --tn-font-family-body: "IBM Plex Sans", "Roboto", "Helvetica Neue", sans-serif;
   --tn-font-family-monospace: "Droid Sans Mono", "Courier New", Courier, monospace;
   --tn-font-family-body2: "Roboto", "Helvetica Neue", sans-serif;
+
+  /* Font sizes for small text. A consumer may run a root smaller than 16px (the
+     TrueNAS web UI runs 14px), where a bare 0.75rem is 10.5px; max() holds both
+     at 12px there and still lets them grow with a larger root. Component text
+     does not go below --tn-font-size-xs; font-size-floor.spec.ts enforces it. */
+  --tn-font-size-xs: max(12px, 0.75rem);
+  --tn-font-size-sm: max(12px, 0.875rem);
+
   --tn-black: #000000;
   --tn-white: #ffffff;
 

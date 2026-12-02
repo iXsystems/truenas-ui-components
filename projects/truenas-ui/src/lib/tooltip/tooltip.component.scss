@@ -195,7 +195,7 @@
 
 // Slider thumb label specific styling
 :host-context(.tn-slider-thumb-label) .tn-tooltip {
-  font-size: 11px;
+  font-size: var(--tn-font-size-xs, max(12px, 0.75rem));
   padding: 4px 6px;
   font-weight: 600;
   min-width: 24px;
