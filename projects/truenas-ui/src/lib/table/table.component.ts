@@ -551,9 +551,13 @@ export class TnTableComponent<T = unknown> implements OnInit {
    * Lays the table out `fixed` at full width, so every column without an explicit `[width]` gets
    * an equal share and none can grow to dominate the row.
    *
-   * Cells wrap regardless of this (that is the table's default), so reach for it only when equal
-   * columns are actually wanted: it gives up the `auto` layout's content-proportional sizing,
-   * which a table with one long text column among short ones usually wants to keep.
+   * Cells wrap at spaces regardless of this (that is the table's default), so reach for it only
+   * when equal columns are actually wanted: it gives up the `auto` layout's content-proportional
+   * sizing, which a table with one long text column among short ones usually wants to keep.
+   *
+   * The one wrapping difference is a single token wider than its column, such as a dataset path.
+   * The `auto` layout never makes a column narrower than its longest word, so such a value widens
+   * its column and the host scrolls; under `fixedLayout` it breaks inside the token instead.
    *
    * Changes the layout algorithm only — the table still shrinks with its container, with no floor
    * unless {@link minColumnWidth} or {@link minWidth} sets one.
