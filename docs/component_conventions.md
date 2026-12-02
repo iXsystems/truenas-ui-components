@@ -495,6 +495,23 @@ host is shared with the standalone case; the two rules in
 simply have no `role` attribute. Where an element sits is only a question worth
 asking with `ariaOwner()` when the same component renders in both places.
 
+### Icons
+
+**A `tn-icon` is decorative unless it is given an `ariaLabel`** (#411). Without
+one, its inner `.tn-icon` element is `aria-hidden="true"` and has no role, so an
+icon beside text adds nothing to the name of the link, button or menu item it
+sits in. With one, the inner element is `role="img"` named by it. The icon's own
+`tooltip` stays a `title` only and does not make it informative. A new
+component need not hide its icons by hand; the `aria-hidden` some templates
+still put on a `tn-icon` (button, card, table) is now redundant. Do not move the
+decorative state to the host: consumers put their own `role` and `aria-label`
+on `<tn-icon>`.
+
+**`tn-icon-button` is named `ariaLabel`, else `tooltip`, else the icon name**,
+and its inner icon is decorative. The last fallback is an icon ID, so it warns
+once per name in dev mode; every icon button inside this library passes an
+`ariaLabel`.
+
 ### Live Regions
 
 **Declare politeness exactly once.** A live-region role implies one — `alert` is

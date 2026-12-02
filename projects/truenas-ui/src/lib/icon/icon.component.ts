@@ -124,9 +124,14 @@ export class TnIconComponent {
     return null;
   });
 
-  effectiveAriaLabel = computed(() => {
-    return this.ariaLabel() || this.name() || 'Icon';
-  });
+  /**
+   * The icon's accessible name, or `null` when it is decorative (#411). An
+   * icon is an image only when the consumer names it; otherwise its inner
+   * element is `aria-hidden`, so text beside it is the whole name of the
+   * control it sits in. The host is left alone, so a consumer's own `role` and
+   * `aria-label` on `<tn-icon>` stay exposed.
+   */
+  informativeLabel = computed(() => this.ariaLabel()?.trim() || null);
 
   sanitizedContent = computed(() => {
     const content = this.iconResult().content;

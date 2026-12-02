@@ -22,6 +22,7 @@ import { TnIconHarness } from './icon.harness';
     [fullSize]="fullSize()"
     [customSize]="customSize()"
     [testId]="testId()"
+    [ariaLabel]="ariaLabel()"
     (click)="onIconClick()"
   />`
 })
@@ -34,6 +35,7 @@ class TestHostComponent {
   fullSize = signal(false);
   customSize = signal<string | undefined>(undefined);
   testId = signal<string | string[] | undefined>(undefined);
+  ariaLabel = signal<string | undefined>(undefined);
   clickCount = 0;
 
   onIconClick(): void {
@@ -122,6 +124,21 @@ describe('TnIconHarness', () => {
 
       const icon = await loader.getHarness(TnIconHarness.with({ testId: 'icon-close' }));
       expect(icon).toBeTruthy();
+    });
+  });
+
+  describe('getAriaLabel', () => {
+    it('should return null for a decorative icon', async () => {
+      const icon = await loader.getHarness(TnIconHarness);
+      expect(await icon.getAriaLabel()).toBeNull();
+    });
+
+    it('should return the ariaLabel of an informative icon', async () => {
+      hostComponent.ariaLabel.set('Warning');
+      fixture.detectChanges();
+
+      const icon = await loader.getHarness(TnIconHarness);
+      expect(await icon.getAriaLabel()).toBe('Warning');
     });
   });
 

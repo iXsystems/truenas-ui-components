@@ -120,7 +120,7 @@ Then use: \`<tn-icon name="home" library="lucide"></tn-icon>\`
     },
     ariaLabel: {
       control: 'text',
-      description: 'Accessibility label for screen readers',
+      description: 'Names the icon for screen readers, exposing it as an image. Without it the icon is decorative and hidden from assistive technology.',
     },
     fullSize: {
       control: 'boolean',

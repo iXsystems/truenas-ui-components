@@ -2,6 +2,7 @@ import type { ComponentFixture} from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { TnIconButtonComponent } from './icon-button.component';
+import { accessibleName } from '../a11y/accessible-name-testing';
 import { TnTooltipDirective } from '../tooltip/tooltip.directive';
 
 describe('TnIconButtonComponent', () => {
@@ -85,6 +86,7 @@ describe('TnIconButtonComponent', () => {
 
   it('should render icon with correct properties', () => {
     fixture.componentRef.setInput('name', 'home');
+    fixture.componentRef.setInput('ariaLabel', 'Home');
     fixture.componentRef.setInput('size', 'lg');
     fixture.componentRef.setInput('library', 'mdi');
     fixture.detectChanges();
@@ -106,12 +108,60 @@ describe('TnIconButtonComponent', () => {
     expect(button.getAttribute('aria-label')).toBe('Custom label');
   });
 
-  it('should use name as fallback aria-label', () => {
-    fixture.componentRef.setInput('name', 'settings');
-    fixture.detectChanges();
+  // #411: the name is `ariaLabel || tooltip || name`, and the inner icon is
+  // decorative so it adds nothing to it.
+  describe('accessible name', () => {
+    const button = () => fixture.nativeElement.querySelector('button') as HTMLElement;
+    let warn: jest.SpyInstance;
 
-    const button = fixture.nativeElement.querySelector('button');
-    expect(button.getAttribute('aria-label')).toBe('settings');
+    beforeEach(() => {
+      warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    });
+    afterEach(() => warn.mockRestore());
+
+    it('is the ariaLabel when provided, over a tooltip', () => {
+      fixture.componentRef.setInput('name', 'power');
+      fixture.componentRef.setInput('tooltip', 'Power');
+      fixture.componentRef.setInput('ariaLabel', 'Shut down');
+      fixture.detectChanges();
+
+      expect(accessibleName(button())).toBe('Shut down');
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('is the tooltip when there is no ariaLabel', () => {
+      fixture.componentRef.setInput('name', 'power');
+      fixture.componentRef.setInput('tooltip', 'Power');
+      fixture.detectChanges();
+
+      expect(accessibleName(button())).toBe('Power');
+      expect(warn).not.toHaveBeenCalled();
+    });
+
+    it('falls back to the icon name, warning once per name', () => {
+      fixture.componentRef.setInput('name', 'spec-411-unnamed');
+      fixture.detectChanges();
+
+      expect(accessibleName(button())).toBe('spec-411-unnamed');
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn.mock.calls[0][0]).toContain("'spec-411-unnamed'");
+
+      const second = TestBed.createComponent(TnIconButtonComponent);
+      second.componentRef.setInput('name', 'spec-411-unnamed');
+      second.detectChanges();
+
+      expect(warn).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives the inner icon no name of its own', () => {
+      fixture.componentRef.setInput('name', 'power');
+      fixture.componentRef.setInput('tooltip', 'Power');
+      fixture.detectChanges();
+
+      const icon = button().querySelector('.tn-icon') as HTMLElement;
+      expect(icon.hasAttribute('aria-label')).toBe(false);
+      expect(icon.getAttribute('aria-hidden')).toBe('true');
+    });
   });
 
   it('wires the tooltip into the styled tnTooltip directive', () => {
@@ -179,10 +229,21 @@ describe('TnIconButtonComponent', () => {
     // No tooltip → no dangling reference to an unrendered tooltip element.
     expect(button.getAttribute('aria-describedby')).toBeNull();
 
+    fixture.componentRef.setInput('ariaLabel', 'Settings');
     fixture.componentRef.setInput('tooltip', 'Click me');
     fixture.detectChanges();
 
     expect(button.getAttribute('aria-describedby')).toBeTruthy();
+  });
+
+  it('does not repeat a tooltip that names the button as its description', () => {
+    // CDK's AriaDescriber skips a description equal to the element's aria-label.
+    fixture.componentRef.setInput('tooltip', 'Click me');
+    fixture.detectChanges();
+
+    const button = fixture.nativeElement.querySelector('button');
+    expect(button.getAttribute('aria-label')).toBe('Click me');
+    expect(button.getAttribute('aria-describedby')).toBeNull();
   });
 
   it('applies the dense modifier class when dense', () => {

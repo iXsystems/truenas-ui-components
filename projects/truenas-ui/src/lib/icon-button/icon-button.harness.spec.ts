@@ -20,6 +20,8 @@ import type { IconLibraryType, IconSize } from '../icon/icon.component';
     [size]="size()"
     [color]="color()"
     [disabled]="disabled()"
+    [ariaLabel]="ariaLabel()"
+    [tooltip]="tooltip()"
     (onClick)="onButtonClick()"
   />`
 })
@@ -30,6 +32,8 @@ class TestHostComponent {
   size = signal<IconSize>('md');
   color = signal<string | undefined>(undefined);
   disabled = signal(false);
+  ariaLabel = signal<string | undefined>(undefined);
+  tooltip = signal<string | undefined>('Close');
   clickCount = 0;
 
   onButtonClick(): void {
@@ -87,6 +91,21 @@ describe('TnIconButtonHarness', () => {
       fixture.detectChanges();
 
       expect(await button.getName()).toBe('menu');
+    });
+  });
+
+  describe('getAriaLabel', () => {
+    it('should return the tooltip when there is no ariaLabel', async () => {
+      const button = await loader.getHarness(TnIconButtonHarness);
+      expect(await button.getAriaLabel()).toBe('Close');
+    });
+
+    it('should return the ariaLabel over the tooltip', async () => {
+      hostComponent.ariaLabel.set('Close dialog');
+      fixture.detectChanges();
+
+      const button = await loader.getHarness(TnIconButtonHarness);
+      expect(await button.getAriaLabel()).toBe('Close dialog');
     });
   });
 
