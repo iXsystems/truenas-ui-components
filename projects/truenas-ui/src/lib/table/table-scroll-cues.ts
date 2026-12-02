@@ -78,9 +78,11 @@ export function tnTableScrollCues(region: () => HTMLElement | null | undefined):
     }
     const headerRow = element.querySelector(':scope > table .tn-table__header-row');
     const cells = headerRow ? (Array.from(headerRow.children) as HTMLElement[]) : [];
+    // The scroller has no border, so what its offset box has beyond its client box is a
+    // classic scrollbar. A vertical one sits between the pinned end column and the host's edge.
+    const verticalScrollbar = Math.max(0, element.offsetWidth - element.clientWidth);
     startInset.set(pinnedWidth(cells, 'left'));
-    endInset.set(pinnedWidth(cells, 'right'));
-    // The scroller has no border, so what offsetHeight has beyond clientHeight is the scrollbar.
+    endInset.set(pinnedWidth(cells, 'right') + verticalScrollbar);
     bottomInset.set(Math.max(0, element.offsetHeight - element.clientHeight));
   };
 

@@ -1550,10 +1550,11 @@ export const ScrollEdgeCues: Story = {
       await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
     };
     const parts = (testId: string): {
-      scroller: HTMLElement; start: HTMLElement; end: HTMLElement;
+      host: HTMLElement; scroller: HTMLElement; start: HTMLElement; end: HTMLElement;
     } => {
       const host = canvas.getByTestId(testId).querySelector('tn-table') as HTMLElement;
       return {
+        host,
         scroller: host.querySelector('.tn-table__scroller') as HTMLElement,
         start: host.querySelector('.tn-table__scroll-cue--start') as HTMLElement,
         end: host.querySelector('.tn-table__scroll-cue--end') as HTMLElement,
@@ -1561,7 +1562,7 @@ export const ScrollEdgeCues: Story = {
     };
     const shown = (cue: HTMLElement): boolean => getComputedStyle(cue).opacity !== '0';
 
-    const { scroller, start, end } = parts('overflowing');
+    const { host, scroller, start, end } = parts('overflowing');
     await settle();
     await expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
 
@@ -1601,10 +1602,22 @@ export const ScrollEdgeCues: Story = {
       }
       await expect(start.getAttribute('aria-hidden')).toBe('true');
 
+      // With a bounded height the scroller also scrolls vertically, and a classic vertical
+      // scrollbar sits between the pinned actions column and the host's edge. The end cue still
+      // ends at the actions column, not inside it or over the scrollbar.
+      host.style.maxHeight = '100px';
+      await settle();
+      await expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight);
+      await expect(Math.round(end.getBoundingClientRect().right))
+        .toBe(Math.round(actions.getBoundingClientRect().left));
+      host.style.maxHeight = '';
+      await settle();
+
       await scrollTo(max);
       await expect(shown(start)).toBe(true);
       await expect(shown(end)).toBe(false);
     } finally {
+      host.style.maxHeight = '';
       scroller.scrollLeft = 0;
       await settle();
     }

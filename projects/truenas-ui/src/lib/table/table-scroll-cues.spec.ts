@@ -122,6 +122,16 @@ describe('tn-table edge cues (#414)', () => {
     expect(visible('end')).toBe(false);
   });
 
+  it('keeps the end cue clear of a classic vertical scrollbar', () => {
+    Object.defineProperty(scroller(), 'offsetWidth', { value: VISIBLE + 15, configurable: true });
+    scrollTo(0);
+    TnTableTesting.emitContainerWidth(VISIBLE + 15);
+    fixture.detectChanges();
+
+    expect(cue('end')?.style.right).toBe('15px');
+    expect(cue('start')?.style.left).toBe('0px');
+  });
+
   it('hides the cues from assistive technology', () => {
     expect(cue('start')?.getAttribute('aria-hidden')).toBe('true');
     expect(cue('end')?.getAttribute('aria-hidden')).toBe('true');
