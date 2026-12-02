@@ -2,11 +2,16 @@
 // reach the host element. Plain `.tn-table` selectors don't match the host.
 // A column flex box so a height or max-height set on the host (`tn-table { max-height: 400px }`)
 // bounds the scroller inside it, which then scrolls vertically as the host used to.
+// The zero minimums keep it shrinkable as a flex or grid item: it is not a scroll container, so its
+// automatic minimum would otherwise be the table's full width and push the layout wider instead of
+// scrolling.
 :host {
   display: flex;
   flex-direction: column;
   position: relative;
   width: 100%;
+  min-width: 0;
+  min-height: 0;
   border-radius: 4px;
 }
 
