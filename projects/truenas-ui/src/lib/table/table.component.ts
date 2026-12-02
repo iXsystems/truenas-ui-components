@@ -18,9 +18,11 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
   ChangeDetectionStrategy
 } from '@angular/core';
 import type { OnInit, Signal } from '@angular/core';
+import { tnTableScrollCues } from './table-scroll-cues';
 import { tnScrollableRegion } from '../a11y/scrollable-region';
 import { TnCheckboxComponent } from '../checkbox/checkbox.component';
 import { TnEmptyComponent } from '../empty/empty.component';
@@ -233,12 +235,6 @@ export const TN_TABLE_LABELS = new InjectionToken<TnTableLabels | Signal<TnTable
     '[class.tn-table--scroll]': 'isScrollMode()',
     '[style.--tn-table-active-bg]': 'activeBg()',
     '[style.--tn-table-active-indicator]': 'activeIndicator()',
-    // The host is the element that scrolls (see `overflow-x` in the stylesheet
-    // and `scrollKeyboardReachable` below), so it is the element that has to be
-    // reachable when it does. All three arrive and leave together.
-    '[attr.tabindex]': 'scrollKeyboardReachable() ? "0" : null',
-    '[attr.role]': 'scrollKeyboardReachable() ? "group" : null',
-    '[attr.aria-label]': 'scrollKeyboardReachable() ? resolvedScrollRegionLabel() : null',
   },
 })
 export class TnTableComponent<T = unknown> implements OnInit {
@@ -258,12 +254,19 @@ export class TnTableComponent<T = unknown> implements OnInit {
   private focusBeforeLoading: HTMLElement | null = null;
 
   /**
-   * Whether the host carries a tab stop, `role="group"` and a name because it
+   * The element that scrolls: `.tn-table__scroller`, inside the host. It is not
+   * the host so that the edge cues and the loading overlay, which are positioned
+   * in the host, stay over the visible strip instead of scrolling away (#414).
+   */
+  private scroller = viewChild<ElementRef<HTMLElement>>('scroller');
+
+  /**
+   * Whether the scroller carries a tab stop, `role="group"` and a name because it
    * is currently scrolling (#270).
    *
-   * `:host` is `overflow-x: auto` — the stylesheet says why the scrollport is
-   * the host and not `.tn-table__table` — so a table wider than its container
-   * scrolls HERE, and axe's `scrollable-region-focusable` reports a scroll
+   * `.tn-table__scroller` is `overflow: auto` — the stylesheet says why the
+   * scrollport is not `.tn-table__table` — so a table wider than its container
+   * scrolls THERE, and axe's `scrollable-region-focusable` reports a scroll
    * container that is neither in the tab order nor holds anything that is.
    *
    * Which this table is depends entirely on how it was configured: sortable
@@ -276,14 +279,20 @@ export class TnTableComponent<T = unknown> implements OnInit {
    * which LAYOUT the container's width selected, and this asks whether the
    * content actually exceeds the box, which is a different question and the one
    * axe asks. The measurement, the observers behind it and the rule that holds
-   * the answer true while the host has focus are `tnScrollableRegion`'s.
+   * the answer true while the scroller has focus are `tnScrollableRegion`'s.
    *
    * A field initializer rather than the constructor, because it registers an
    * `effect` and so needs an injection context.
    */
-  protected scrollKeyboardReachable = tnScrollableRegion(
-    () => this.elementRef.nativeElement as HTMLElement
-  );
+  protected scrollKeyboardReachable = tnScrollableRegion(() => this.scroller()?.nativeElement);
+
+  /**
+   * Which edges of the scroller have columns hidden past them, for the edge cues
+   * (#414). Overlay scrollbars — phones, tablets, macOS by default — show nothing
+   * until a scroll starts, so without a cue a table cut at the screen edge looks
+   * complete.
+   */
+  protected scrollCues = tnTableScrollCues(() => this.scroller()?.nativeElement);
 
   /**
    * The scroll region's name, falling back when a consumer passes whitespace.
@@ -947,6 +956,16 @@ export class TnTableComponent<T = unknown> implements OnInit {
         this.resizeObserver.observe(host);
       }
     });
+
+    // Re-measure the edge cues after a render that can pin or unpin columns without resizing
+    // anything: crossing into scroll mode restyles the edge cells as sticky, and the cues'
+    // observers only see boxes change size.
+    effect(() => {
+      this.isScrollMode();
+      this.effectiveDisplayedColumns();
+      this.rowActionsDef();
+      afterNextRender(() => this.scrollCues.measure(), { injector: this.injector });
+    });
   }
 
   /**
@@ -963,9 +982,9 @@ export class TnTableComponent<T = unknown> implements OnInit {
     // The computed `width` is the *used* content-box width — content box even under
     // `box-sizing: border-box`, already net of the border and of any vertical scrollbar
     // gutter, and untransformed. That matches `contentRect.width` down to the fraction,
-    // which is the point: `:host` sets `overflow-x: auto` (which promotes `overflow-y` to
-    // auto), so on a platform with classic scrollbars a border-box width measured ~15px
-    // wider here than the observer did, and `getBoundingClientRect()` reports the
+    // which is the point: a host a consumer makes scroll measures ~15px wider as a border box
+    // than the observer reports on a platform with classic scrollbars, and
+    // `getBoundingClientRect()` reports the
     // *transformed* size, so a table inside a scaled dialog mis-measured as well.
     //
     // `clientWidth` minus horizontal padding gets all of that right too, but it is

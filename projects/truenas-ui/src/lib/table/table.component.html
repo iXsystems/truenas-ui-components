@@ -1,3 +1,14 @@
+<!--
+  The scroll container. The host only positions what has to stay over the visible strip — the
+  edge cues and the loading overlay — which would scroll with the content if the host scrolled.
+  The tab stop, role and name follow `scrollKeyboardReachable`, and arrive and leave together.
+-->
+<div
+  #scroller
+  class="tn-table__scroller"
+  [attr.tabindex]="scrollKeyboardReachable() ? '0' : null"
+  [attr.role]="scrollKeyboardReachable() ? 'group' : null"
+  [attr.aria-label]="scrollKeyboardReachable() ? resolvedScrollRegionLabel() : null">
 @if (isCardMode()) {
   <!-- Card layout (narrow container) -->
   @if (selectable() || sortableColumns().length > 0) {
@@ -497,6 +508,28 @@
     [title]="emptyMessage()"
     [description]="emptyDescription()"
     [icon]="emptyIcon()" />
+}
+</div>
+
+<!--
+  Edge cues: a fade at each side of the scroller with columns hidden past it (#414). Decorative —
+  the scroll region's own name and tab stop are what assistive technology gets — and never a hit
+  target. Inset past the pinned columns so they never cover a pinned control. Card mode does not
+  scroll sideways, so it has none.
+-->
+@if (!isCardMode()) {
+  <div
+    class="tn-table__scroll-cue tn-table__scroll-cue--start"
+    aria-hidden="true"
+    [class.tn-table__scroll-cue--visible]="scrollCues.start()"
+    [style.left.px]="scrollCues.startInset()"
+    [style.bottom.px]="scrollCues.bottomInset()"></div>
+  <div
+    class="tn-table__scroll-cue tn-table__scroll-cue--end"
+    aria-hidden="true"
+    [class.tn-table__scroll-cue--visible]="scrollCues.end()"
+    [style.right.px]="scrollCues.endInset()"
+    [style.bottom.px]="scrollCues.bottomInset()"></div>
 }
 
 @if (loading()) {
