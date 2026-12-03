@@ -709,9 +709,11 @@
     font-weight: 600;
     font-size: 15px;
     color: var(--tn-fg1);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    // Wraps rather than truncating: the title is the row's identifier, and a touch screen has no
+    // hover to read the rest of it (#420). `break-word`, not `anywhere`, so words split only when
+    // one alone is wider than the line (#413); `min-width: 0` lets the flex item narrow enough
+    // for that to happen instead of pushing the actions out of the card.
+    overflow-wrap: break-word;
   }
 
   &__card-actions {

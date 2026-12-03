@@ -1199,7 +1199,17 @@ export const ResponsiveCards: Story = {
     },
   },
   args: {
-    dataSource: sampleData,
+    // The last row's name is longer than its card header, so its title wraps.
+    dataSource: [
+      ...sampleData,
+      {
+        id: 6,
+        name: 'Alexandra Montgomery-Fitzwilliam, Storage Infrastructure Administrator',
+        email: 'alexandra@example.com',
+        role: 'Admin',
+        status: 'active',
+      },
+    ],
     displayedColumns: ['name', 'email', 'role', 'status'],
     selectable: true,
     bordered: false,
@@ -1270,6 +1280,126 @@ export const ResponsiveCardsBordered: Story = {
     bordered: true,
   },
   render: ResponsiveCards.render,
+};
+
+/**
+ * Two boot-environment names, single tokens alike for their first twenty characters, so a title
+ * cut to one line renders both as the same text; and a multi-word title that has to wrap at spaces.
+ */
+const longTitleData = [
+  { name: '28.0.0-MASTER-20261022-175229', active: 'Now/Restart', used: '2.71 GiB' },
+  { name: '28.0.0-MASTER-20261029-091504', active: 'No', used: '2.69 GiB' },
+  {
+    name: 'Replicate the apps, virtual machine and home datasets to the offsite pool',
+    active: 'No',
+    used: '4.10 GiB',
+  },
+];
+
+export const ResponsiveCardsLongTitles: Story = {
+  name: 'Responsive Cards (long titles)',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'A card title wraps rather than truncating: it is the row\'s identifier, and a touch screen has no hover to read the rest of it. Words wrap at spaces; a single token wider than the line, such as a boot environment name, breaks inside the token. The selection checkbox and the row actions stay beside the title however many lines it takes.',
+      },
+    },
+  },
+  render: () => ({
+    props: {
+      rows: longTitleData,
+      columns: ['name', 'active', 'used'],
+      activateIcon: tnIconMarker('check', 'mdi'),
+      copyIcon: tnIconMarker('content-copy', 'mdi'),
+      editIcon: tnIconMarker('pencil', 'mdi'),
+      deleteIcon: tnIconMarker('delete', 'mdi'),
+    },
+    template: `
+      <div style="width: 360px; max-width: 100%;">
+        <tn-table
+          mobileLayout="cards"
+          [selectable]="true"
+          [dataSource]="rows"
+          [displayedColumns]="columns">
+          <ng-container tnColumnDef="name" label="Name" [cardTitle]="true">
+            <ng-template let-be tnCellDef>{{ be.name }}</ng-template>
+          </ng-container>
+          <ng-container tnColumnDef="active" label="Active">
+            <ng-template let-be tnCellDef>{{ be.active }}</ng-template>
+          </ng-container>
+          <ng-container tnColumnDef="used" label="Used">
+            <ng-template let-be tnCellDef>{{ be.used }}</ng-template>
+          </ng-container>
+          <ng-template tnRowActionsDef let-be>
+            <tn-icon-button [name]="activateIcon" ariaLabel="Activate" />
+            <tn-icon-button [name]="copyIcon" ariaLabel="Clone" />
+            <tn-icon-button [name]="editIcon" ariaLabel="Rename" />
+            <tn-icon-button [name]="deleteIcon" ariaLabel="Delete" />
+          </ng-template>
+        </tn-table>
+      </div>
+    `,
+  }),
+  // Measured in the browser because jsdom has no layout.
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(canvasElement.querySelectorAll('.tn-table__card')).toHaveLength(longTitleData.length),
+    );
+
+    for (const card of canvasElement.querySelectorAll<HTMLElement>('.tn-table__card')) {
+      const header = card.querySelector('.tn-table__card-header') as HTMLElement;
+      const title = header.querySelector('.tn-table__card-title') as HTMLElement;
+      const name = title.textContent?.trim() ?? '';
+
+      // Nothing hidden: the title shows its whole text, on more lines than one. Every title here
+      // is wider than the 360px card's header leaves it.
+      await expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth);
+      await expect(getComputedStyle(title).textOverflow).not.toBe('ellipsis');
+      const fontSize = parseFloat(getComputedStyle(title).fontSize);
+      await expect(title.getBoundingClientRect().height).toBeGreaterThanOrEqual(fontSize * 2);
+
+      // Ordinary words stay whole: each word of a multi-word title sits on one line.
+      const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+      let text = walker.nextNode();
+      while (text && !text.textContent?.trim()) {
+        text = walker.nextNode();
+      }
+      await expect(text?.textContent?.trim()).toBe(name);
+      if (text && name.includes(' ')) {
+        for (const match of (text.textContent ?? '').matchAll(/\S+/g)) {
+          const start = match.index ?? 0;
+          const range = document.createRange();
+          range.setStart(text, start);
+          range.setEnd(text, start + match[0].length);
+          await expect(range.getClientRects()).toHaveLength(1);
+        }
+      }
+
+      // The checkbox and all four actions stay in the header, inside the card, and clickable.
+      card.scrollIntoView({ block: 'center' });
+      const cardBox = card.getBoundingClientRect();
+      const controls = [
+        header.querySelector('.tn-table__card-select tn-checkbox'),
+        ...header.querySelectorAll('.tn-table__card-actions tn-icon-button'),
+      ] as HTMLElement[];
+      await expect(controls).toHaveLength(5);
+      for (const control of controls) {
+        const box = control.getBoundingClientRect();
+        await expect(box.width).toBeGreaterThan(0);
+        await expect(box.left).toBeGreaterThanOrEqual(cardBox.left);
+        await expect(box.right).toBeLessThanOrEqual(cardBox.right);
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        await expect(control.contains(hit)).toBe(true);
+      }
+    }
+
+    const firstCard = canvasElement.querySelector('.tn-table__card') as HTMLElement;
+    firstCard.scrollIntoView({ block: 'center' });
+    const checkbox = within(firstCard).getByRole('checkbox');
+    await userEvent.click(checkbox);
+    await expect(checkbox).toBeChecked();
+  },
 };
 
 export const ResponsiveCardsInCard: Story = {
