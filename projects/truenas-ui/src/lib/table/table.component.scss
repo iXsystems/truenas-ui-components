@@ -705,14 +705,15 @@
 
   &__card-title {
     flex: 1;
-    min-width: 0;
     font-weight: 600;
     font-size: 15px;
     color: var(--tn-fg1);
     // Wraps rather than truncating: the title is the row's identifier, and a touch screen has no
     // hover to read the rest of it (#420). `break-word`, not `anywhere`, so words split only when
-    // one alone is wider than the line (#413); `min-width: 0` lets the flex item narrow enough
-    // for that to happen instead of pushing the actions out of the card.
+    // one alone is wider than the line (#413). `break-word` leaves the flex item's automatic
+    // minimum at its longest token, so `min-width: 0` is what lets it narrow enough for that
+    // token to break instead of pushing the actions out of the card.
+    min-width: 0;
     overflow-wrap: break-word;
   }
 
