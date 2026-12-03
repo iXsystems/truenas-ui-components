@@ -1,9 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, input, computed, inject, contentChild, TemplateRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, input, computed, inject, contentChild, forwardRef, TemplateRef, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { mdiDotsVertical, mdiHelpCircle, mdiOpenInNew } from '@mdi/js';
 import { TnCardFooterActionsDirective, TnCardHeaderActionsDirective } from './card-action.directive';
 import { TnCardHeaderDirective } from './card-header.directive';
+import { TN_SURFACE } from './card-surface';
 import type {
   TnCardAction,
   TnCardControl,
@@ -42,9 +43,12 @@ import { TnTooltipDirective } from '../tooltip/tooltip.directive';
   host: {
     '[class.tn-card-host--content-height]': '!fillHeight()',
   },
+  // `providers`, not `viewProviders`: what needs the surface is projected content.
+  providers: [{ provide: TN_SURFACE, useExisting: forwardRef(() => TnCardComponent) }],
 })
 export class TnCardComponent {
   private iconRegistry = inject(TnIconRegistryService);
+  private outerSurface = inject(TN_SURFACE, { optional: true, skipSelf: true });
 
   constructor() {
     // Register MDI icons used by this component
@@ -124,6 +128,9 @@ export class TnCardComponent {
   fillHeight = input<boolean>(true);
   bordered = input<boolean>(false);
   background = input<boolean>(true);
+
+  /** This card's half of `TN_SURFACE`: whether content projected into it sits on `--tn-bg2`. */
+  readonly filledBg2 = computed(() => this.background() || (this.outerSurface?.filledBg2() ?? false));
 
   // Header elements (top-right) - Always render in header
   headerStatus = input<TnCardHeaderStatus | undefined>(undefined);

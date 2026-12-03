@@ -116,6 +116,13 @@
   border: 1px solid var(--tn-lines);
 }
 
+// On a `--tn-bg2` surface — a default `tn-card`, which says so through `TN_SURFACE` — the fill
+// sets the cards apart from nothing, so they are outlined there whatever `[bordered]` says, and
+// without the host outline it adds (#421).
+:host(.tn-table--on-bg2) .tn-table__card {
+  border: 1px solid var(--tn-lines);
+}
+
 // While loading, prevent interaction with the content behind the overlay — a backstop for
 // anything the overlay does not cover, such as a page that has scrolled the host half out of view.
 //
