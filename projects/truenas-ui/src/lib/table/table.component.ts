@@ -24,6 +24,7 @@ import {
 import type { OnInit, Signal } from '@angular/core';
 import { tnTableScrollCues } from './table-scroll-cues';
 import { tnScrollableRegion } from '../a11y/scrollable-region';
+import { TN_SURFACE } from '../card/card-surface';
 import { TnCheckboxComponent } from '../checkbox/checkbox.component';
 import { TnEmptyComponent } from '../empty/empty.component';
 import { TnIconComponent } from '../icon/icon.component';
@@ -224,6 +225,7 @@ export const TN_TABLE_LABELS = new InjectionToken<TnTableLabels | Signal<TnTable
   host: {
     class: 'tn-table',
     '[class.tn-table--bordered]': 'bordered()',
+    '[class.tn-table--on-bg2]': 'onBg2()',
     '[class.tn-table--fixed-layout]': 'fixedLayout()',
     '[class.tn-table--loading]': 'loading()',
     // `--cards` is a state hook only: card mode is styled through the
@@ -243,6 +245,13 @@ export class TnTableComponent<T = unknown> implements OnInit {
   private destroyRef = inject(DestroyRef);
   private elementRef = inject(ElementRef<HTMLElement>);
   private injector = inject(Injector);
+  private surface = inject(TN_SURFACE, { optional: true });
+
+  /**
+   * Whether the table sits on a `--tn-bg2` surface, such as a default `tn-card`. Its cards are
+   * filled with `--tn-bg2` as well, so there they are outlined to stay apart (#421).
+   */
+  protected onBg2 = computed(() => this.surface?.filledBg2() ?? false);
 
   /**
    * Element that had focus when `loading` went true, so it can be restored afterwards.

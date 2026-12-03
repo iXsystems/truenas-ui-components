@@ -3,9 +3,10 @@ import { FormsModule } from '@angular/forms';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import type { Meta, StoryObj } from '@storybook/angular';
 import { moduleMetadata } from '@storybook/angular';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { loadHarnessDoc } from '../../.storybook/harness-docs-loader';
 import { TnButtonComponent } from '../lib/button/button.component';
+import { TnCardComponent } from '../lib/card/card.component';
 import { TnCheckboxComponent } from '../lib/checkbox/checkbox.component';
 import { tnIconMarker } from '../lib/icon/icon-marker';
 import { TnIconComponent } from '../lib/icon/icon.component';
@@ -82,6 +83,7 @@ const meta: Meta<TnTableComponent> = {
         TnIconButtonComponent,
         TnInputComponent,
         TnButtonComponent,
+        TnCardComponent,
       ],
     }),
   ],
@@ -1192,7 +1194,7 @@ export const ResponsiveCards: Story = {
     docs: {
       description: {
         story:
-          'When the table container is narrower than `cardBreakpoint` and `mobileLayout="cards"` is set, each row collapses into a card. Card mode is opt-in — `mobileLayout` defaults to `scroll`, which keeps the table and scrolls it horizontally instead. The `cardTitle` column anchors the card header alongside any `[tnRowActionsDef]` controls; remaining columns become priority-ranked fields, with lower-priority ones folded under "More fields".\n\nThe switch is driven by a `ResizeObserver` on the table\'s own host, so it follows the **container**, not the viewport — a table in a narrow sidebar goes to cards on a wide screen. The wrapper here starts at 520px (below the breakpoint, so cards) and is resizable: **drag its bottom-right handle** past 640px to watch the regular table come back. Lowering the `cardBreakpoint` control below 520 flips it the same way.\n\nCards follow `[bordered]` the way `tn-card` does: unbordered by default, set apart from the page by their background alone. See *Responsive Cards (bordered)* for the outlined look.',
+          'When the table container is narrower than `cardBreakpoint` and `mobileLayout="cards"` is set, each row collapses into a card. Card mode is opt-in — `mobileLayout` defaults to `scroll`, which keeps the table and scrolls it horizontally instead. The `cardTitle` column anchors the card header alongside any `[tnRowActionsDef]` controls; remaining columns become priority-ranked fields, with lower-priority ones folded under "More fields".\n\nThe switch is driven by a `ResizeObserver` on the table\'s own host, so it follows the **container**, not the viewport — a table in a narrow sidebar goes to cards on a wide screen. The wrapper here starts at 520px (below the breakpoint, so cards) and is resizable: **drag its bottom-right handle** past 640px to watch the regular table come back. Lowering the `cardBreakpoint` control below 520 flips it the same way.\n\nCards follow `[bordered]` the way `tn-card` does: unbordered by default, set apart from the page by their background alone. See *Responsive Cards (bordered)* for the outlined look, and *Responsive Cards (in a tn-card)* for a table on a card, where the cards are outlined without it.',
       },
     },
   },
@@ -1268,6 +1270,93 @@ export const ResponsiveCardsBordered: Story = {
     bordered: true,
   },
   render: ResponsiveCards.render,
+};
+
+export const ResponsiveCardsInCard: Story = {
+  name: 'Responsive Cards (in a tn-card)',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'A default `tn-card` is filled with `--tn-bg2`, the same fill as each row\'s card, so there the fill sets the rows apart from nothing. `tn-card` tells projected content its surface through DI, and a table on it outlines its cards with `--tn-lines` — without `[bordered]`, and without the outline `[bordered]` draws around the whole table. The same table on the page, above, keeps its unbordered cards.',
+      },
+    },
+  },
+  args: {
+    dataSource: sampleData.slice(0, 3),
+    displayedColumns: ['name', 'email', 'role', 'status'],
+    cardPrimaryCount: 2,
+  },
+  render: (args) => ({
+    props: args,
+    template: `
+      <div style="width: 520px; max-width: 100%; display: flex; flex-direction: column; gap: 16px;">
+        <tn-table
+          data-surface="page"
+          mobileLayout="cards"
+          [dataSource]="dataSource"
+          [displayedColumns]="displayedColumns"
+          [cardPrimaryCount]="cardPrimaryCount">
+          <ng-container tnColumnDef="name" label="Name" [cardTitle]="true">
+            <ng-template let-user tnCellDef>{{ user.name }}</ng-template>
+          </ng-container>
+          <ng-container tnColumnDef="status" label="Status" [cardPriority]="100">
+            <ng-template let-user tnCellDef>{{ user.status }}</ng-template>
+          </ng-container>
+          <ng-container tnColumnDef="role" label="Role" [cardPriority]="80">
+            <ng-template let-user tnCellDef>{{ user.role }}</ng-template>
+          </ng-container>
+          <ng-container tnColumnDef="email" label="Email" [cardPriority]="20">
+            <ng-template let-user tnCellDef>{{ user.email }}</ng-template>
+          </ng-container>
+        </tn-table>
+        <tn-card title="Users" [fillHeight]="false">
+          <tn-table
+            data-surface="card"
+            mobileLayout="cards"
+            [dataSource]="dataSource"
+            [displayedColumns]="displayedColumns"
+            [cardPrimaryCount]="cardPrimaryCount">
+            <ng-container tnColumnDef="name" label="Name" [cardTitle]="true">
+              <ng-template let-user tnCellDef>{{ user.name }}</ng-template>
+            </ng-container>
+            <ng-container tnColumnDef="status" label="Status" [cardPriority]="100">
+              <ng-template let-user tnCellDef>{{ user.status }}</ng-template>
+            </ng-container>
+            <ng-container tnColumnDef="role" label="Role" [cardPriority]="80">
+              <ng-template let-user tnCellDef>{{ user.role }}</ng-template>
+            </ng-container>
+            <ng-container tnColumnDef="email" label="Email" [cardPriority]="20">
+              <ng-template let-user tnCellDef>{{ user.email }}</ng-template>
+            </ng-container>
+          </tn-table>
+        </tn-card>
+      </div>
+    `,
+  }),
+  // Measured in the browser because jsdom applies no component stylesheet: the cards on the
+  // card's `--tn-bg2` carry a border, the ones on the page do not, and neither host is outlined.
+  play: async ({ canvasElement }) => {
+    const onPage = canvasElement.querySelector('tn-table[data-surface="page"]') as HTMLElement;
+    const onCard = canvasElement.querySelector('tn-table[data-surface="card"]') as HTMLElement;
+
+    await waitFor(() => expect(onCard.querySelector('.tn-table__card')).not.toBeNull());
+    await waitFor(() => expect(onPage.querySelector('.tn-table__card')).not.toBeNull());
+
+    const border = (el: Element): string => {
+      const style = getComputedStyle(el);
+      return `${style.borderTopWidth} ${style.borderTopStyle}`;
+    };
+
+    for (const card of onCard.querySelectorAll('.tn-table__card')) {
+      await expect(border(card)).toBe('1px solid');
+    }
+    for (const card of onPage.querySelectorAll('.tn-table__card')) {
+      await expect(border(card)).toBe('0px none');
+    }
+    await expect(border(onCard)).toBe('0px none');
+    await expect(border(onPage)).toBe('0px none');
+  },
 };
 
 export const ResponsiveCardsInteractive: Story = {
