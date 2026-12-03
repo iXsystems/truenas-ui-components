@@ -410,8 +410,14 @@
   &__select-cell {
     // border-box so this width is the column's outer width, matching the `left` offset the
     // pinned data column uses in scroll mode. Content box stays 48px, as before.
+    //
+    // `min-width` too, because under auto layout `width` is not a floor: once the table overflows,
+    // every column shrinks to its min-content, which for this one is just the checkbox and its
+    // padding. The column then rendered narrower than the pinned column's offset, which sat over
+    // the next column at rest (#422). A cell's `min-width` raises its column's min-content.
     box-sizing: border-box;
     width: var(--tn-table-select-width);
+    min-width: var(--tn-table-select-width);
     padding: 0 8px 0 16px;
     cursor: pointer;
   }

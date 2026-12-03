@@ -1584,6 +1584,92 @@ export const ScrollModePinnedColumns: Story = {
   },
 };
 
+export const ScrollModePinnedColumnsAutoLayout: Story = {
+  name: 'Scroll Mode (pinned columns, auto layout)',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'The same pinning under the default auto layout, with no `fixedLayout`: a selectable, expandable table in a 360px container overflows because no column gets narrower than its longest word. The checkbox column keeps its `--tn-table-select-width` even though its checkbox needs less, so the first data column, pinned at that offset, sits flush against it before and during the scroll (#422).',
+      },
+    },
+  },
+  render: () => ({
+    props: { tableData: sampleData },
+    template: `
+      <div style="width: 360px;">
+        <tn-table
+          [dataSource]="tableData"
+          [displayedColumns]="['name', 'email', 'role', 'status']"
+          [selectable]="true"
+          [expandable]="true">
+          <ng-container tnColumnDef="name" label="Name">
+            <ng-template let-user tnCellDef>{{ user.name }}</ng-template>
+          </ng-container>
+          <ng-container tnColumnDef="email" label="Email">
+            <ng-template let-user tnCellDef>{{ user.email }}</ng-template>
+          </ng-container>
+          <ng-container tnColumnDef="role" label="Role">
+            <ng-template let-user tnCellDef>{{ user.role }}</ng-template>
+          </ng-container>
+          <ng-container tnColumnDef="status" label="Status">
+            <ng-template let-user tnCellDef>{{ user.status }}</ng-template>
+          </ng-container>
+          <ng-template let-user tnDetailRowDef>
+            <div style="padding: 8px 0;">{{ user.name }} — {{ user.email }}</div>
+          </ng-template>
+        </tn-table>
+      </div>
+    `,
+  }),
+  // Under auto layout a cell's `width` is not a floor once the table overflows: each column shrinks
+  // to its min-content, which for the checkbox column is well under the offset the pinned column
+  // uses. Only a browser lays that out, so this is the guard.
+  play: async ({ canvasElement }) => {
+    const host = canvasElement.querySelector('tn-table') as HTMLElement;
+    const scroller = host.querySelector('.tn-table__scroller') as HTMLElement;
+    const settle = async (): Promise<void> => {
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    };
+
+    await settle();
+    await expect(host.classList.contains('tn-table--scroll')).toBe(true);
+    await expect(host.classList.contains('tn-table--fixed-layout')).toBe(false);
+    await expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
+
+    // The header row and a body row each: the first data column starts where the checkbox column
+    // ends, with no overlap and no gap.
+    const assertFlush = async (): Promise<void> => {
+      const rows = [
+        host.querySelector('.tn-table__header-row'),
+        host.querySelector('.tn-table__row'),
+      ] as HTMLElement[];
+      for (const row of rows) {
+        const select = row.querySelector('.tn-table__select-cell') as HTMLElement;
+        const firstData = select.nextElementSibling as HTMLElement;
+        await expect(Math.round(select.getBoundingClientRect().left))
+          .toBe(Math.round(host.getBoundingClientRect().left));
+        await expect(Math.round(firstData.getBoundingClientRect().left))
+          .toBe(Math.round(select.getBoundingClientRect().right));
+      }
+    };
+
+    try {
+      await assertFlush();
+      const max = scroller.scrollWidth - scroller.clientWidth;
+      for (const left of [Math.round(max / 2), max]) {
+        scroller.scrollLeft = left;
+        await settle();
+        await assertFlush();
+      }
+    } finally {
+      scroller.scrollLeft = 0;
+      await settle();
+    }
+  },
+};
+
 export const ScrollEdgeCues: Story = {
   name: 'Scroll Edge Cues',
   parameters: {
