@@ -27,8 +27,9 @@ import {
     TnDetailRowDefDirective, TnRowActionsDefDirective,
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
-  // `cardPrimaryCount` of 1 leaves `type` behind the "More fields" disclosure — `name` is the
-  // card title and `size` the one primary field — which is the only thing that renders that label.
+  // `cardPrimaryCount` of 1 leaves `type` folded — `name` is the card title and `size` the one
+  // primary field. `beta` cannot expand, so its card folds `type` under "More fields", the only
+  // thing that renders that label; `alpha` folds it into "Details" instead.
   // eslint-disable-next-line @angular-eslint/component-max-inline-declarations
   template: `
     <tn-table
@@ -36,6 +37,7 @@ import {
       [dataSource]="rows"
       [displayedColumns]="['name', 'size', 'type']"
       [expandable]="true"
+      [isRowExpandable]="canExpand"
       [cardPrimaryCount]="1">
       <ng-container tnColumnDef="name" label="Name" [sortable]="true">
         <ng-template tnHeaderCellDef>Name</ng-template>
@@ -56,6 +58,7 @@ import {
 })
 class LabelsHostComponent {
   rows = [{ name: 'alpha', size: 1, type: 'disk' }, { name: 'beta', size: 2, type: 'pool' }];
+  canExpand = (row: { name: string }): boolean => row.name !== 'beta';
 }
 
 describe('TnTableComponent labels', () => {

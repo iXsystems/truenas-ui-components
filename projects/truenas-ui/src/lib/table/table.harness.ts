@@ -576,7 +576,9 @@ export class TnTableHarness extends ComponentHarness {
 
   /**
    * Gets the value text of a field within a card, by column name. The field
-   * may be a primary field or one tucked under "More fields".
+   * may be a primary field or one tucked under "More fields". On a card whose
+   * row can expand, folded fields render only once {@link expandCardMoreFields}
+   * has opened its "Details" panel.
    *
    * @param cardIndex Zero-based index of the card.
    * @param columnName The column's data-column attribute value.
@@ -611,13 +613,24 @@ export class TnTableHarness extends ComponentHarness {
   }
 
   /**
-   * Expands the "More fields" disclosure on a card to reveal lower-priority
-   * fields. No-op if the card has no secondary fields.
+   * Expands the disclosure holding a card's lower-priority fields: "More fields", or the
+   * "Details" panel on a card whose row can expand, which folds those fields in above the
+   * detail template. Idempotent. No-op if the card has no secondary fields.
    *
    * @param cardIndex Zero-based index of the card.
    */
   async expandCardMoreFields(cardIndex: number): Promise<void> {
     await this.assertCardLayout('expandCardMoreFields');
+    // The detail panel renders its fields only while open, so the toggle says whether it has any.
+    const detailToggle = await this.locatorForOptional(
+      `.tn-table__card[data-row-index="${cardIndex}"] .tn-table__card-detail-toggle[data-folded-fields]`
+    )();
+    if (detailToggle) {
+      if ((await detailToggle.getAttribute('aria-expanded')) !== 'true') {
+        await detailToggle.click();
+      }
+      return;
+    }
     const disclosure = await this.locatorForOptional(
       `.tn-table__card[data-row-index="${cardIndex}"] .tn-table__card-more`
     )();

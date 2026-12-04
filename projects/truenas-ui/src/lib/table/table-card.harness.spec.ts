@@ -55,6 +55,7 @@ const SERVERS: Server[] = [
       [clickable]="clickable()"
       [expandable]="expandable()"
       [expandOnRowClick]="expandOnRowClick()"
+      [isRowExpandable]="isRowExpandable()"
       [cardPrimaryCount]="cardPrimaryCount()"
       [fixedLayout]="fixedLayout()"
       [minColumnWidth]="minColumnWidth()"
@@ -141,6 +142,7 @@ class TableCardTestComponent {
   clickable = signal(false);
   expandable = signal(false);
   expandOnRowClick = signal(false);
+  isRowExpandable = signal<((row: Server) => boolean) | undefined>(undefined);
   withActions = signal(false);
   fixedLayout = signal(false);
   minColumnWidth = signal('');
@@ -644,6 +646,156 @@ describe('TnTable card layout', () => {
       await goNarrow();
 
       expect(cardEl(0).hasAttribute('aria-expanded')).toBe(false);
+    });
+  });
+
+  // A card whose row can expand has one disclosure, "Details", holding the folded fields and
+  // then the detail template (#426). Two stacked disclosures that both meant "more about this
+  // row" gave a user no way to know which held a given value.
+  describe('one disclosure on a card with a detail row', () => {
+    function toggle(index: number): HTMLElement | null {
+      return cardEl(index).querySelector('.tn-table__card-detail-toggle');
+    }
+
+    function panel(index: number): HTMLElement | null {
+      return cardEl(index).querySelector('.tn-table__card-detail');
+    }
+
+    function panelFieldColumns(index: number): string[] {
+      return [...cardEl(index).querySelectorAll(
+        '.tn-table__card-detail > .tn-table__card-fields > .tn-table__card-field'
+      )].map((el) => (el as HTMLElement).dataset['column'] ?? '');
+    }
+
+    beforeEach(() => {
+      component.expandable.set(true);
+      component.cardPrimaryCount.set(2);
+      fixture.detectChanges();
+    });
+
+    it('folds the fields past cardPrimaryCount into Details, with no More fields', async () => {
+      await goNarrow();
+
+      expect(cardEl(0).querySelector('.tn-table__card-more')).toBeNull();
+      expect(cardEl(0).querySelectorAll('.tn-table__card-detail-toggle')).toHaveLength(1);
+      expect(toggle(0)?.textContent?.trim()).toBe('Details');
+      expect(await harness.getCardPrimaryFieldColumns(0)).toEqual(['status', 'role']);
+      expect(panel(0)).toBeNull();
+
+      await harness.toggleCardDetail(0);
+
+      // The folded fields come first, in a description list of their own, then the template.
+      const children = [...(panel(0) as HTMLElement).children];
+      expect(children[0].tagName).toBe('DL');
+      expect(panelFieldColumns(0)).toEqual(['email']);
+      expect(children[1].classList.contains('detail-body')).toBe(true);
+      expect(await harness.getCardPrimaryFieldColumns(0)).toEqual(['status', 'role']);
+    });
+
+    it('points aria-controls at the panel holding both fields and template', async () => {
+      await goNarrow();
+      expect(toggle(0)?.getAttribute('aria-expanded')).toBe('false');
+
+      await harness.toggleCardDetail(0);
+
+      expect(toggle(0)?.getAttribute('aria-expanded')).toBe('true');
+      const controlled = document.getElementById(toggle(0)?.getAttribute('aria-controls') ?? '');
+      expect(controlled).toBe(panel(0));
+      expect(controlled?.querySelector('.tn-table__card-field[data-column="email"]')).not.toBeNull();
+      expect(controlled?.querySelector('.detail-body')).not.toBeNull();
+    });
+
+    it('shows only the detail template when no field is past cardPrimaryCount', async () => {
+      component.cardPrimaryCount.set(3);
+      fixture.detectChanges();
+      await goNarrow();
+
+      expect(cardEl(0).querySelector('.tn-table__card-more')).toBeNull();
+      await harness.toggleCardDetail(0);
+
+      expect(panel(0)?.querySelector('dl')).toBeNull();
+      expect(panel(0)?.querySelector('.detail-body')).not.toBeNull();
+    });
+
+    it('keeps More fields on a row that cannot expand', async () => {
+      component.isRowExpandable.set((row) => row.id !== SERVERS[1].id);
+      fixture.detectChanges();
+      await goNarrow();
+
+      expect(toggle(1)).toBeNull();
+      expect(cardEl(1).querySelector('.tn-table__card-more')).not.toBeNull();
+      // The row beside it, which can expand, still has the single disclosure.
+      expect(toggle(0)).not.toBeNull();
+      expect(cardEl(0).querySelector('.tn-table__card-more')).toBeNull();
+
+      await harness.expandCardMoreFields(1);
+      expect(await harness.getCardFieldValue(1, 'email')).toBe('b@example.com');
+    });
+
+    it('keeps More fields on a table with no detail row', async () => {
+      component.expandable.set(false);
+      fixture.detectChanges();
+      await goNarrow();
+
+      expect(toggle(0)).toBeNull();
+      expect(cardEl(0).querySelector('.tn-table__card-more')).not.toBeNull();
+    });
+
+    it('opens it from expandCardMoreFields, idempotently, so a folded field reads', async () => {
+      await goNarrow();
+
+      await harness.expandCardMoreFields(0);
+      await harness.expandCardMoreFields(0);
+
+      expect(toggle(0)?.getAttribute('aria-expanded')).toBe('true');
+      expect(await harness.getCardFieldValue(0, 'email')).toBe('a@example.com');
+
+      // toggleCardDetail drives the same disclosure.
+      await harness.toggleCardDetail(0);
+      expect(panel(0)).toBeNull();
+    });
+
+    it('leaves it closed from expandCardMoreFields when it folds no fields', async () => {
+      component.cardPrimaryCount.set(3);
+      fixture.detectChanges();
+      await goNarrow();
+
+      await harness.expandCardMoreFields(0);
+
+      expect(toggle(0)?.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('shares the row expansion state with the table layout, both ways', async () => {
+      await harness.toggleRowExpansion(0);
+      await goNarrow();
+
+      expect(toggle(0)?.getAttribute('aria-expanded')).toBe('true');
+      expect(panelFieldColumns(0)).toEqual(['email']);
+
+      await harness.toggleCardDetail(1);
+      TnTableTesting.emitContainerWidth(900);
+      fixture.detectChanges();
+      await fixture.whenStable();
+
+      expect(await harness.isRowExpanded(0)).toBe(true);
+      expect(await harness.isRowExpanded(1)).toBe(true);
+    });
+
+    it('opens from a clickable card under expandOnRowClick', async () => {
+      component.clickable.set(true);
+      component.expandOnRowClick.set(true);
+      fixture.detectChanges();
+      await goNarrow();
+
+      await harness.clickCard(0);
+
+      expect(toggle(0)?.getAttribute('aria-expanded')).toBe('true');
+      expect(panelFieldColumns(0)).toEqual(['email']);
+
+      // A tap on a folded field does not close the panel that shows it.
+      (panel(0)?.querySelector('.tn-table__card-field-value') as HTMLElement).click();
+      fixture.detectChanges();
+      expect(panel(0)).not.toBeNull();
     });
   });
 

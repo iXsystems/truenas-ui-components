@@ -660,7 +660,9 @@ export class TnTableComponent<T = unknown> implements OnInit {
 
   /**
    * Number of fields shown directly on each card before the rest fold under a
-   * "More fields" disclosure. The title column is not counted. Defaults to `3`.
+   * "More fields" disclosure — or, on a card whose row can expand into a
+   * `tnDetailRowDef`, into its "Details" panel above the detail template, so the
+   * card has one disclosure. The title column is not counted. Defaults to `3`.
    */
   cardPrimaryCount = input<number>(3);
 
@@ -1419,7 +1421,9 @@ export class TnTableComponent<T = unknown> implements OnInit {
    * clickable row.
    *
    * The card's own field values are deliberately not interactive, so they still activate the
-   * card whether primary or folded under "More fields".
+   * card whether primary or folded under "More fields". Fields folded into the detail panel do
+   * not: they sit inside it, and under `expandOnRowClick` a tap on one would close the panel
+   * that shows it.
    */
   private isCardControlTarget(event: Event): boolean {
     return this.isControlTarget(
@@ -1713,7 +1717,7 @@ export class TnTableComponent<T = unknown> implements OnInit {
     this.cardFieldColumns().slice(0, this.cardPrimaryCount())
   );
 
-  /** Fields tucked behind the "More fields" disclosure. */
+  /** Fields tucked behind the "More fields" disclosure, or into the card's "Details" panel. */
   cardSecondaryColumns = computed<string[]>(() =>
     this.cardFieldColumns().slice(this.cardPrimaryCount())
   );

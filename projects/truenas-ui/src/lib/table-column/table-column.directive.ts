@@ -59,7 +59,8 @@ export class TnTableColumnDirective {
   /**
    * Relative importance of this column in card mode (see `mobileLayout` on
    * `tn-table`). Higher numbers render first; fields ranked beyond
-   * `cardPrimaryCount` fold under a "More fields" disclosure. Defaults to `0`,
+   * `cardPrimaryCount` fold under a "More fields" disclosure, or into the
+   * "Details" panel of a card whose row can expand. Defaults to `0`,
    * in which case columns fall back to their `displayedColumns` order. Has no
    * effect in the regular (wide) table layout.
    */
