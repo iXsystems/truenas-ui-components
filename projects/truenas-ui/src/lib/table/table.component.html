@@ -219,29 +219,17 @@
           }
         </dl>
 
-        <!--
-          The disclosure sits outside the primary <dl> and wraps its fields in a
-          <dl> of its own: <details> is not a permitted child of <dl>, so nesting
-          it there detached the folded dt/dd pairs from any description list.
-        -->
-        @if (cardSecondaryColumns().length > 0) {
-          <details class="tn-table__card-more">
-            <summary class="tn-table__card-more-summary">
-              <span>{{ labels().moreFields }}</span>
-              <tn-icon size="sm" name="mat-keyboard_arrow_down" aria-hidden="true" />
-            </summary>
-            <dl class="tn-table__card-fields">
-              @for (column of cardSecondaryColumns(); track column) {
-                <ng-container
-                  [ngTemplateOutlet]="cardField"
-                  [ngTemplateOutletContext]="{ $implicit: column, row: row }" />
-              }
-            </dl>
-          </details>
-        }
-
         @if (canExpandRow(row) && detailRowDef()) {
           <!--
+            One disclosure per card (#426). A card that can expand folds the fields past
+            `cardPrimaryCount` into its "Details" panel, above the detail template, rather
+            than offering "More fields" beside it: both meant "more about this row", and
+            nothing told a user which one held a given value. The panel's open state is the
+            row's expansion state, so it survives a switch between layouts.
+
+            `data-folded-fields` tells the harness the panel holds fields while it is closed
+            and they are not rendered — see `expandCardMoreFields`.
+
             The button always carries the state, even when the card is also a trigger.
             An earlier revision suppressed it here to avoid announcing the same panel
             twice, but that muted the primary control: this button is what a
@@ -261,6 +249,7 @@
             [tnTestId]="rowExpandTestIds()[rowIdx]"
             [attr.aria-expanded]="isRowExpanded(row)"
             [attr.aria-controls]="isRowExpanded(row) ? detailPanelId(rowIdx) : null"
+            [attr.data-folded-fields]="cardSecondaryColumns().length > 0 ? '' : null"
             (click)="toggleRowExpansion(row); $event.stopPropagation()">
             <span>{{ labels().details }}</span>
             <tn-icon
@@ -270,11 +259,39 @@
           </button>
           @if (isRowExpanded(row)) {
             <div class="tn-table__card-detail" [attr.id]="detailPanelId(rowIdx)">
+              @if (cardSecondaryColumns().length > 0) {
+                <dl class="tn-table__card-fields tn-table__card-detail-fields">
+                  @for (column of cardSecondaryColumns(); track column) {
+                    <ng-container
+                      [ngTemplateOutlet]="cardField"
+                      [ngTemplateOutletContext]="{ $implicit: column, row: row }" />
+                  }
+                </dl>
+              }
               <ng-container
                 [ngTemplateOutlet]="detailRowDef()!.template"
                 [ngTemplateOutletContext]="{ $implicit: row }" />
             </div>
           }
+        } @else if (cardSecondaryColumns().length > 0) {
+          <!--
+            The disclosure sits outside the primary <dl> and wraps its fields in a
+            <dl> of its own: <details> is not a permitted child of <dl>, so nesting
+            it there detached the folded dt/dd pairs from any description list.
+          -->
+          <details class="tn-table__card-more">
+            <summary class="tn-table__card-more-summary">
+              <span>{{ labels().moreFields }}</span>
+              <tn-icon size="sm" name="mat-keyboard_arrow_down" aria-hidden="true" />
+            </summary>
+            <dl class="tn-table__card-fields">
+              @for (column of cardSecondaryColumns(); track column) {
+                <ng-container
+                  [ngTemplateOutlet]="cardField"
+                  [ngTemplateOutletContext]="{ $implicit: column, row: row }" />
+              }
+            </dl>
+          </details>
         }
       </div>
     }

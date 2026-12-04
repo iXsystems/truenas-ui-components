@@ -169,8 +169,8 @@ const meta: Meta<TnTableComponent> = {
       control: 'number',
     },
     cardPrimaryCount: {
-      description: 'Fields shown directly on each card before the rest fold under "More fields". '
-        + 'The title column is not counted',
+      description: 'Fields shown directly on each card before the rest fold under "More fields", '
+        + 'or into "Details" on a card whose row can expand. The title column is not counted',
       control: 'number',
     },
     emptyMessage: { description: 'Headline shown when there are no rows', control: 'text' },
@@ -1280,6 +1280,68 @@ export const ResponsiveCardsBordered: Story = {
     bordered: true,
   },
   render: ResponsiveCards.render,
+};
+
+export const ResponsiveCardsDetailRow: Story = {
+  name: 'Responsive Cards (detail row)',
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'A table with a `tnDetailRowDef` gives each card one disclosure, "Details", rather than "More fields" beside it. Opened, it shows the fields past `cardPrimaryCount`, then the detail template. Its open state is the row\'s expansion state, the same one the table layout\'s chevron toggles, so a row opened here is still open after the container widens.\n\nA row that `isRowExpandable` rules out has no detail panel, so its card keeps "More fields" — the inactive user below.',
+      },
+    },
+  },
+  args: {
+    dataSource: sampleData,
+    displayedColumns: ['name', 'email', 'role', 'status'],
+    expandable: true,
+    cardPrimaryCount: 1,
+  },
+  render: (args) => ({
+    props: {
+      ...args,
+      canExpand: (user: User) => user.status !== 'inactive',
+    },
+    template: `
+      <div style="width: 520px; max-width: 100%; resize: horizontal; overflow: auto; padding: 0 8px 8px 0;">
+        <tn-table
+          mobileLayout="cards"
+          [dataSource]="dataSource"
+          [displayedColumns]="displayedColumns"
+          [expandable]="expandable"
+          [isRowExpandable]="canExpand"
+          [cardPrimaryCount]="cardPrimaryCount">
+          <ng-container tnColumnDef="name" label="Name" [cardTitle]="true">
+            <ng-template let-user tnCellDef>{{ user.name }}</ng-template>
+          </ng-container>
+          <ng-container tnColumnDef="status" label="Status" [cardPriority]="100">
+            <ng-template let-user tnCellDef>{{ user.status }}</ng-template>
+          </ng-container>
+          <ng-container tnColumnDef="role" label="Role" [cardPriority]="80">
+            <ng-template let-user tnCellDef>{{ user.role }}</ng-template>
+          </ng-container>
+          <ng-container tnColumnDef="email" label="Email" [cardPriority]="20">
+            <ng-template let-user tnCellDef>{{ user.email }}</ng-template>
+          </ng-container>
+          <ng-template let-user tnDetailRowDef>
+            <p style="margin: 0;">Last signed in from 10.0.0.{{ user.id }}.</p>
+          </ng-template>
+        </tn-table>
+      </div>
+    `,
+  }),
+  play: async ({ canvasElement }) => {
+    await waitFor(() => expect(canvasElement.querySelector('.tn-table__card')).not.toBeNull());
+    const first = canvasElement.querySelector('.tn-table__card') as HTMLElement;
+    await expect(first.querySelector('.tn-table__card-more')).toBeNull();
+
+    await userEvent.click(within(first).getByRole('button', { name: 'Details' }));
+
+    const panel = first.querySelector('.tn-table__card-detail') as HTMLElement;
+    await expect(panel.querySelector('.tn-table__card-field[data-column="email"]')).not.toBeNull();
+    await expect(panel.textContent).toContain('Last signed in');
+  },
 };
 
 /**

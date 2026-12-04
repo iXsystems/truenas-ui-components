@@ -816,6 +816,12 @@
     border-top: 1px solid var(--tn-lines);
   }
 
+  // Fields folded into the detail panel, above its template. The panel's own padding
+  // already separates them from the toggle.
+  &__card-detail-fields {
+    padding: 0 0 8px;
+  }
+
   @media (max-width: 768px) {
     &__table {
       font-size: 12px;
