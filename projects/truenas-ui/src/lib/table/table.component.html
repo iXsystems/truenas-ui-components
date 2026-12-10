@@ -56,24 +56,30 @@
       @if (sortableColumns().length > 0) {
         <div class="tn-table__cards-sort">
           <tn-icon name="mat-sort" size="sm" aria-hidden="true" />
-          <select
-            class="tn-table__cards-sort-select"
-            [attr.aria-label]="labels().sortBy"
-            [value]="sortColumn()"
-            (change)="onSortSelectChange($event)">
-            <!--
-              `[selected]` on the options, not just `[value]` on the <select>:
-              the select's value is bound before the @for options exist, so the
-              browser discards it and the binding is never dirty again — a table
-              sorted before card mode engaged would render as "Unsorted".
-            -->
-            <option value="" [selected]="!sortColumn()">{{ labels().unsorted }}</option>
-            @for (column of sortableColumns(); track column) {
-              <option [value]="column" [selected]="column === sortColumn()">
-                {{ getCardLabel(column) }}
-              </option>
-            }
-          </select>
+          <!--
+            The wrapper draws the caret: the select drops its platform arrow, which Chrome
+            places by itself regardless of padding, and a <select> cannot carry a pseudo-element.
+          -->
+          <span class="tn-table__cards-sort-field">
+            <select
+              class="tn-table__cards-sort-select"
+              [attr.aria-label]="labels().sortBy"
+              [value]="sortColumn()"
+              (change)="onSortSelectChange($event)">
+              <!--
+                `[selected]` on the options, not just `[value]` on the <select>:
+                the select's value is bound before the @for options exist, so the
+                browser discards it and the binding is never dirty again — a table
+                sorted before card mode engaged would render as "Unsorted".
+              -->
+              <option value="" [selected]="!sortColumn()">{{ labels().unsorted }}</option>
+              @for (column of sortableColumns(); track column) {
+                <option [value]="column" [selected]="column === sortColumn()">
+                  {{ getCardLabel(column) }}
+                </option>
+              }
+            </select>
+          </span>
           @if (canSortActiveColumn()) {
             <!--
               Gated on the column being genuinely sortable, not merely active:

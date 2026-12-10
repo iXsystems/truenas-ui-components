@@ -603,21 +603,62 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    min-width: 0;
     margin-left: auto;
     color: var(--tn-fg2);
+  }
+
+  // Draws the picker's caret. With the platform arrow, Chrome placed it about 6px from the
+  // border whatever the padding, so the select drops it and this draws one 10px in (#430).
+  &__cards-sort-field {
+    position: relative;
+    display: inline-flex;
+    min-width: 0;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      right: 10px;
+      width: 16px;
+      height: 16px;
+      transform: translateY(-50%);
+      background-color: var(--tn-fg2);
+      // Material's expand_more.
+      $caret: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z'/%3E%3C/svg%3E");
+      -webkit-mask: $caret center / contain no-repeat;
+      mask: $caret center / contain no-repeat;
+      pointer-events: none;
+
+      // Forced colours repaint the background, which would erase a masked caret.
+      @media (forced-colors: active) {
+        background-color: CanvasText;
+        forced-color-adjust: none;
+      }
+    }
   }
 
   // A native <select> rather than `tn-select`: the toolbar wants the platform picker on the
   // narrow viewports card mode targets. The trade-off is that the option popup is OS-rendered,
   // so the theming below reaches the closed control only.
   &__cards-sort-select {
+    appearance: none;
+    -webkit-appearance: none;
+    min-width: 0;
+    max-width: 100%;
     height: 32px;
-    padding: 0 8px;
+    // The right padding clears the caret (16px wide, 10px in) with 8px to spare; the left
+    // 10px matches the caret's inset.
+    padding: 0 34px 0 10px;
     border: 1px solid var(--tn-lines);
     border-radius: 4px;
     background-color: var(--tn-bg2);
     color: var(--tn-fg1);
     font-size: 14px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    cursor: pointer;
 
     // Matches `__cards-sort-dir`, which had a focus ring while this didn't.
     &:focus-visible {
