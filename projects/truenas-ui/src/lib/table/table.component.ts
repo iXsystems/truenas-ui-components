@@ -172,6 +172,8 @@ export interface TnTableLabels {
    * `rowLabel`), so a translation can put the name wherever its word order needs it.
    */
   selectRow: string;
+  /** What screen readers hear for a card field's `cardEmptyPlaceholder`, in place of "dash". */
+  emptyValue: string;
 }
 
 /** English defaults used when no `TN_TABLE_LABELS` provider is registered. */
@@ -188,6 +190,7 @@ export const TN_TABLE_DEFAULT_LABELS: TnTableLabels = {
   actions: 'Actions',
   selectAll: 'Select all',
   selectRow: 'Select {row}',
+  emptyValue: 'None',
 };
 
 /**
@@ -665,6 +668,18 @@ export class TnTableComponent<T = unknown> implements OnInit {
    * card has one disclosure. The title column is not counted. Defaults to `3`.
    */
   cardPrimaryCount = input<number>(3);
+
+  /**
+   * Shows a muted "—" in a card field whose value is empty, so a stacked label does not sit over
+   * nothing and read as a value still loading. Screen readers hear the `emptyValue` label
+   * instead of "dash". Card mode only: the regular table layout keeps empty cells blank.
+   *
+   * A field is empty when `row[column]` is `null`, `undefined` or a whitespace-only string; `0`
+   * and `false` are values. That holds for a column with a `tnCellDef` too, whose template is then
+   * replaced by the placeholder. A column whose template shows something other than
+   * `row[column]` supplies its own check with `cardIsEmpty`. Defaults to `false`.
+   */
+  cardEmptyPlaceholder = input<boolean>(false);
 
   // --- Outputs ---
   /**
@@ -1822,6 +1837,15 @@ export class TnTableComponent<T = unknown> implements OnInit {
 
   getCellValue(row: T, column: string): unknown {
     return (row as Record<string, unknown>)[column];
+  }
+
+  /** Whether a card field shows the `cardEmptyPlaceholder`. See that input for the rule. */
+  protected isCardFieldEmpty(row: T, column: string): boolean {
+    if (!this.cardEmptyPlaceholder()) { return false; }
+    const check = this.getColumnDef(column)?.cardIsEmpty();
+    if (check) { return check(row as never); }
+    const value = this.getCellValue(row, column);
+    return value === null || value === undefined || (typeof value === 'string' && value.trim() === '');
   }
 
   /** Name of a row's selection checkbox, in both layouts. See {@link rowLabel} for the fallbacks. */

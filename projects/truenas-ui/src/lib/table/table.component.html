@@ -127,8 +127,17 @@
   <ng-template #cardField let-column let-row="row">
     <div class="tn-table__card-field" [attr.data-column]="column">
       <dt class="tn-table__card-field-label">{{ getCardLabel(column) }}</dt>
-      <dd class="tn-table__card-field-value">
-        @if (getColumnDef(column)?.cellTemplate(); as tmpl) {
+      <!--
+        `data-empty` tells the harness the field holds only the placeholder, so
+        `getCardFieldValue` reads it as "" and a consumer's tests do not depend on it.
+      -->
+      <dd
+        class="tn-table__card-field-value"
+        [attr.data-empty]="isCardFieldEmpty(row, column) ? '' : null">
+        @if (isCardFieldEmpty(row, column)) {
+          <span class="tn-table__card-field-empty" aria-hidden="true">—</span>
+          <span class="cdk-visually-hidden">{{ labels().emptyValue }}</span>
+        } @else if (getColumnDef(column)?.cellTemplate(); as tmpl) {
           <ng-container
             [ngTemplateOutlet]="tmpl"
             [ngTemplateOutletContext]="{ $implicit: row, column: column }" />

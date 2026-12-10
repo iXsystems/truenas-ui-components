@@ -38,7 +38,8 @@ import {
       [displayedColumns]="['name', 'size', 'type']"
       [expandable]="true"
       [isRowExpandable]="canExpand"
-      [cardPrimaryCount]="1">
+      [cardPrimaryCount]="1"
+      [cardEmptyPlaceholder]="true">
       <ng-container tnColumnDef="name" label="Name" [sortable]="true">
         <ng-template tnHeaderCellDef>Name</ng-template>
         <ng-template let-row tnCellDef>{{ row.name }}</ng-template>
@@ -57,7 +58,8 @@ import {
   `
 })
 class LabelsHostComponent {
-  rows = [{ name: 'alpha', size: 1, type: 'disk' }, { name: 'beta', size: 2, type: 'pool' }];
+  // `beta` has no size, so its card shows the empty-value placeholder.
+  rows = [{ name: 'alpha', size: 1, type: 'disk' }, { name: 'beta', size: null, type: 'pool' }];
   canExpand = (row: { name: string }): boolean => row.name !== 'beta';
 }
 
@@ -67,14 +69,14 @@ describe('TnTableComponent labels', () => {
     details: 'Détails', sortAscending: 'Trier par ordre croissant',
     sortDescending: 'Trier par ordre décroissant', expand: 'Développer',
     expandRow: 'Développer la ligne', collapseRow: 'Réduire la ligne', actions: 'Actions de ligne',
-    selectAll: 'Tout sélectionner', selectRow: 'Sélectionner {row}',
+    selectAll: 'Tout sélectionner', selectRow: 'Sélectionner {row}', emptyValue: 'Aucun',
   };
 
   const english: TnTableLabels = {
     sortBy: 'Sort by', unsorted: 'Unsorted', moreFields: 'More fields',
     details: 'Details', sortAscending: 'Sort ascending', sortDescending: 'Sort descending',
     expand: 'Expand', expandRow: 'Expand row', collapseRow: 'Collapse row', actions: 'Actions',
-    selectAll: 'Select all', selectRow: 'Select {row}',
+    selectAll: 'Select all', selectRow: 'Select {row}', emptyValue: 'None',
   };
 
   type Fixture = ComponentFixture<LabelsHostComponent>;
@@ -158,6 +160,13 @@ describe('TnTableComponent labels', () => {
       fixture.detectChanges();
 
       expect(labelOf(fixture, '.tn-table__cards-sort-dir')).toBe('Trier par ordre croissant');
+    });
+
+    it('names an empty field with emptyValue, from the token or the default', () => {
+      const selector = '.tn-table__card-field[data-column="size"] .cdk-visually-hidden';
+      expect(textOf(setup(), selector)).toBe('None');
+      TestBed.resetTestingModule();
+      expect(textOf(setup(french), selector)).toBe('Aucun');
     });
   });
 

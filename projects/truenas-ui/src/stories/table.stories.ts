@@ -173,6 +173,11 @@ const meta: Meta<TnTableComponent> = {
         + 'or into "Details" on a card whose row can expand. The title column is not counted',
       control: 'number',
     },
+    cardEmptyPlaceholder: {
+      description: 'Shows a muted "—" in an empty card field (null, undefined or whitespace; not 0 or false). '
+        + 'A column whose template shows something other than `row[column]` sets `cardIsEmpty`. Card mode only',
+      control: 'boolean',
+    },
     emptyMessage: { description: 'Headline shown when there are no rows', control: 'text' },
     emptyDescription: { description: 'Optional second line under emptyMessage', control: 'text' },
   },
@@ -1194,7 +1199,7 @@ export const ResponsiveCards: Story = {
     docs: {
       description: {
         story:
-          'When the table container is narrower than `cardBreakpoint` and `mobileLayout="cards"` is set, each row collapses into a card. Card mode is opt-in — `mobileLayout` defaults to `scroll`, which keeps the table and scrolls it horizontally instead. The `cardTitle` column anchors the card header alongside any `[tnRowActionsDef]` controls; remaining columns become priority-ranked fields, with lower-priority ones folded under "More fields".\n\nThe switch is driven by a `ResizeObserver` on the table\'s own host, so it follows the **container**, not the viewport — a table in a narrow sidebar goes to cards on a wide screen. The wrapper here starts at 520px (below the breakpoint, so cards) and is resizable: **drag its bottom-right handle** past 640px to watch the regular table come back. Lowering the `cardBreakpoint` control below 520 flips it the same way.\n\nCards follow `[bordered]` the way `tn-card` does: unbordered by default, set apart from the page by their background alone. See *Responsive Cards (bordered)* for the outlined look, and *Responsive Cards (in a tn-card)* for a table on a card, where the cards are outlined without it.',
+          'When the table container is narrower than `cardBreakpoint` and `mobileLayout="cards"` is set, each row collapses into a card. Card mode is opt-in — `mobileLayout` defaults to `scroll`, which keeps the table and scrolls it horizontally instead. The `cardTitle` column anchors the card header alongside any `[tnRowActionsDef]` controls; remaining columns become priority-ranked fields, with lower-priority ones folded under "More fields". With `cardEmptyPlaceholder`, an empty field shows a muted "—" rather than a label over nothing — see Frank Miller\'s role and email.\n\nThe switch is driven by a `ResizeObserver` on the table\'s own host, so it follows the **container**, not the viewport — a table in a narrow sidebar goes to cards on a wide screen. The wrapper here starts at 520px (below the breakpoint, so cards) and is resizable: **drag its bottom-right handle** past 640px to watch the regular table come back. Lowering the `cardBreakpoint` control below 520 flips it the same way.\n\nCards follow `[bordered]` the way `tn-card` does: unbordered by default, set apart from the page by their background alone. See *Responsive Cards (bordered)* for the outlined look, and *Responsive Cards (in a tn-card)* for a table on a card, where the cards are outlined without it.',
       },
     },
   },
@@ -1209,6 +1214,8 @@ export const ResponsiveCards: Story = {
         role: 'Admin',
         status: 'active',
       },
+      // No role and no email, so `cardEmptyPlaceholder` shows on a primary field and a folded one.
+      { id: 7, name: 'Frank Miller', email: '', role: '', status: 'inactive' },
     ].map((user) => ({ ...user, lastSignIn: user.id * 5400 })),
     displayedColumns: ['name', 'email', 'role', 'status', 'lastSignIn'],
     selectable: true,
@@ -1218,6 +1225,7 @@ export const ResponsiveCards: Story = {
     // Two of the three fields show directly; the rest fold, so the "More fields"
     // disclosure the description talks about is actually visible.
     cardPrimaryCount: 2,
+    cardEmptyPlaceholder: true,
   },
   render: (args) => ({
     props: {
@@ -1234,6 +1242,7 @@ export const ResponsiveCards: Story = {
           [bordered]="bordered"
           [cardBreakpoint]="cardBreakpoint"
           [cardPrimaryCount]="cardPrimaryCount"
+          [cardEmptyPlaceholder]="cardEmptyPlaceholder"
           [mobileLayout]="mobileLayout">
           <ng-container tnColumnDef="name" label="Name" [cardTitle]="true" [sortable]="true">
             <ng-template let-user tnCellDef>{{ user.name }}</ng-template>

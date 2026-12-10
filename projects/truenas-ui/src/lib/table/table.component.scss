@@ -794,6 +794,10 @@
     overflow-wrap: anywhere;
   }
 
+  &__card-field-empty {
+    color: var(--tn-fg2);
+  }
+
   &__card-more[open] > .tn-table__card-more-summary tn-icon {
     transform: rotate(180deg);
   }

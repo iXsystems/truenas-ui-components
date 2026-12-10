@@ -578,7 +578,8 @@ export class TnTableHarness extends ComponentHarness {
    * Gets the value text of a field within a card, by column name. The field
    * may be a primary field or one tucked under "More fields". On a card whose
    * row can expand, folded fields render only once {@link expandCardMoreFields}
-   * has opened its "Details" panel.
+   * has opened its "Details" panel. An empty field reads as `''`, whether or not the table
+   * shows its `cardEmptyPlaceholder`.
    *
    * @param cardIndex Zero-based index of the card.
    * @param columnName The column's data-column attribute value.
@@ -589,6 +590,7 @@ export class TnTableHarness extends ComponentHarness {
     const value = await this.locatorFor(
       `.tn-table__card[data-row-index="${cardIndex}"] .tn-table__card-field[data-column="${columnName}"] .tn-table__card-field-value`
     )();
+    if ((await value.getAttribute('data-empty')) !== null) { return ''; }
     return (await value.text()).trim();
   }
 

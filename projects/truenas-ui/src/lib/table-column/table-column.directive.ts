@@ -94,6 +94,15 @@ export class TnTableColumnDirective {
    */
   cardLabel = input<string | undefined>(undefined);
 
+  /**
+   * Decides whether this column's card field is empty, for `cardEmptyPlaceholder` on `tn-table`.
+   * Without it a field is empty when `row[column]` is `null`, `undefined` or a whitespace-only
+   * string; set it when the `tnCellDef` shows something else, such as a nested property.
+   *
+   * The parameter is `never` so a check typed for the consumer's own row type is assignable.
+   */
+  cardIsEmpty = input<((row: never) => boolean) | undefined>(undefined);
+
   headerTemplate = contentChild(TnHeaderCellDefDirective, {
     read: TemplateRef,
   });
