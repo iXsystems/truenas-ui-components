@@ -442,11 +442,11 @@ const PAINTS_UNTUNED: Readonly<Record<string, { fills: number; text: number; why
   },
   'table/table.component.scss': {
     fills: 11,
-    text: 12,
+    text: 13,
     why: 'the header and its actions cell fill --tn-topbar under --tn-topbar-txt; hovered, '
       + 'expanded and detail rows fill --tn-alt-bg1 and active rows --tn-bg3, under the cell\'s '
       + '--tn-fg1; an active CARD fills --tn-bg3 too, under both --tn-fg1 and the --tn-fg2 of '
-      + 'its field labels; the hovered card sort direction fills --tn-alt-bg1 under --tn-fg2; '
+      + 'its field labels and empty-field placeholder; the hovered card sort direction fills --tn-alt-bg1 under --tn-fg2; '
       + 'a hovered sortable header fills --tn-topbar-hover under the same --tn-topbar-txt',
   },
   'tabs/tabs.component.scss': {
