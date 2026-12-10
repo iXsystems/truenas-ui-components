@@ -1209,8 +1209,8 @@ export const ResponsiveCards: Story = {
         role: 'Admin',
         status: 'active',
       },
-    ],
-    displayedColumns: ['name', 'email', 'role', 'status'],
+    ].map((user) => ({ ...user, lastSignIn: user.id * 5400 })),
+    displayedColumns: ['name', 'email', 'role', 'status', 'lastSignIn'],
     selectable: true,
     bordered: false,
     cardBreakpoint: 640,
@@ -1254,6 +1254,10 @@ export const ResponsiveCards: Story = {
           </ng-container>
           <ng-container tnColumnDef="email" label="Email" cardLabel="Email address" [cardPriority]="20">
             <ng-template let-user tnCellDef>{{ user.email }}</ng-template>
+          </ng-container>
+          <!-- A long sortable label, so the sort picker shows how it fits beside its caret. -->
+          <ng-container tnColumnDef="lastSignIn" label="Seconds Since Last Sign-In" [cardPriority]="10" [sortable]="true">
+            <ng-template let-user tnCellDef>{{ user.lastSignIn }}</ng-template>
           </ng-container>
           <ng-template tnRowActionsDef let-user>
             <tn-icon-button [name]="editIcon" size="lg" ariaLabel="Edit" />
