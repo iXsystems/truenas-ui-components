@@ -3,11 +3,16 @@ import { LEFT_ARROW, RIGHT_ARROW, UP_ARROW, DOWN_ARROW, HOME, END, ENTER, SPACE 
 import { CommonModule } from '@angular/common';
 import type { AfterContentInit, ElementRef, AfterViewInit, OnDestroy } from '@angular/core';
 import { Component, contentChildren, input, output, ChangeDetectionStrategy, inject, ChangeDetectorRef, viewChild, signal, computed, effect } from '@angular/core';
+import { tnTabsScrollCues } from './tabs-scroll-cues';
 import { TnTabComponent } from '../tab/tab.component';
 import { TnTabPanelComponent } from '../tab-panel/tab-panel.component';
 import { TnTestIdDirective, type TnTestIdValue } from '../test-id';
 
 let nextGroupId = 0;
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
 
 export interface TabChangeEvent {
   index: number;
@@ -57,6 +62,21 @@ export class TnTabsComponent implements AfterContentInit, AfterViewInit, OnDestr
   highlightBarHeight = signal<number>(0);
   highlightBarVisible = signal<boolean>(false);
 
+  /**
+   * Which edges of a horizontal tab row have tabs hidden past them, for the edge cues
+   * (#434). The row hides its scrollbar, so without a cue nothing says it scrolls.
+   */
+  protected scrollCues = tnTabsScrollCues(() =>
+    this.orientation() === 'horizontal' ? this.tabHeader().nativeElement : undefined
+  );
+
+  /**
+   * Whether the first layout has settled, after which bringing the selected tab into view
+   * may animate. Before it, the row jumps there, so a page opened on its last tab does not
+   * scroll the row in front of the user.
+   */
+  private viewSettled = false;
+
   private focusMonitor = inject(FocusMonitor);
   private cdr = inject(ChangeDetectorRef);
   constructor() {
@@ -97,6 +117,9 @@ export class TnTabsComponent implements AfterContentInit, AfterViewInit, OnDestr
       // reference #232 removed. Both calls below no-op on their own when there are no tabs.
       this.initializeTabs();
       this.updateHighlightBar();
+      // Selection by `selectedIndex`, by a click or tap, and a change to the tabs all pass here.
+      this.scrollSelectedTabIntoView();
+      this.scrollCues.measure();
     });
   }
 
@@ -108,6 +131,9 @@ export class TnTabsComponent implements AfterContentInit, AfterViewInit, OnDestr
   ngAfterViewInit() {
     // Wait for next tick to ensure DOM is fully rendered
     setTimeout(() => {
+      this.scrollSelectedTabIntoView();
+      this.viewSettled = true;
+      this.scrollCues.measure();
       this.updateHighlightBar();
       this.highlightBarVisible.set(true);
       this.cdr.detectChanges();
@@ -217,8 +243,9 @@ export class TnTabsComponent implements AfterContentInit, AfterViewInit, OnDestr
         this.highlightBarWidth.set(3);
       }
     } else {
-      // For horizontal tabs, animate left position and width
-      this.highlightBarLeft.set(tabRect.left - headerRect.left);
+      // For horizontal tabs, animate left position and width. The bar scrolls with the
+      // tabs, so its offset is from the start of the row's content, not its visible edge.
+      this.highlightBarLeft.set(tabRect.left - headerRect.left + headerElement.scrollLeft);
       this.highlightBarWidth.set(tabRect.width);
       // Position highlight bar based on highlightPosition
       if (this.highlightPosition() === 'top') {
@@ -232,6 +259,45 @@ export class TnTabsComponent implements AfterContentInit, AfterViewInit, OnDestr
 
     // Trigger change detection to update the highlight bar position
     this.cdr.detectChanges();
+  }
+
+  /**
+   * Scrolls a horizontal tab row just far enough that the selected tab is wholly inside it
+   * (#434), and not at all when it already is. Only the row moves: setting the row's own
+   * scroll position, unlike `scrollIntoView()`, never scrolls the page. A tab wider than
+   * the row is aligned to its start.
+   */
+  private scrollSelectedTabIntoView() {
+    if (this.orientation() !== 'horizontal') {
+      return;
+    }
+    const tab = this.tabs()[this.internalSelectedIndex()];
+    if (!tab?.elementRef) {
+      return;
+    }
+    const row = this.tabHeader().nativeElement;
+    const tabRect = (tab.elementRef.nativeElement as HTMLElement).getBoundingClientRect();
+    const viewStart = row.getBoundingClientRect().left + row.clientLeft;
+    const viewEnd = viewStart + row.clientWidth;
+
+    let delta = 0;
+    if (tabRect.left < viewStart) {
+      delta = tabRect.left - viewStart;
+    } else if (tabRect.right > viewEnd) {
+      delta = Math.min(tabRect.right - viewEnd, tabRect.left - viewStart);
+    }
+    if (delta === 0) {
+      return;
+    }
+
+    const left = row.scrollLeft + delta;
+    // jsdom implements no element `scrollTo`; assigning the position is the same jump.
+    if (typeof row.scrollTo === 'function') {
+      const animate = this.viewSettled && !prefersReducedMotion();
+      row.scrollTo({ left, behavior: animate ? 'smooth' : 'auto' });
+    } else {
+      row.scrollLeft = left;
+    }
   }
 
   onKeydown(event: KeyboardEvent, currentIndex: number) {

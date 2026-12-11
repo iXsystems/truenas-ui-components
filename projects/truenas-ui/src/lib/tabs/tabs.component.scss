@@ -13,7 +13,12 @@
 
   &--vertical {
     flex-direction: row;
-    
+
+    // The frame is the group's flex item now, so it carries the floor the header had.
+    .tn-tabs__header-frame {
+      min-width: 240px;
+    }
+
     .tn-tabs__header {
       flex-direction: column;
       border-bottom: none;
@@ -67,13 +72,62 @@
 
 }
 
+// Holds the tab row and its edge cues. A flex row so the header inside still stretches
+// to the full height of a vertical group, as it did when it was the group's own item.
+.tn-tabs__header-frame {
+  position: relative;
+  display: flex;
+}
+
 .tn-tabs__header {
   display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
   background-color: var(--tn-bg1, #fff);
   position: relative;
-  
+
   /* Default border for horizontal tabs */
   border-bottom: 1px solid var(--tn-lines, #e0e0e0);
+}
+
+// A horizontal row scrolls whenever its tabs overflow it, at any viewport width, so a
+// group in a narrow container can still reach every tab. The scrollbar stays hidden;
+// the edge cues below say that the row scrolls.
+.tn-tabs--horizontal .tn-tabs__header {
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+// Edge cues (#434), matching `tn-table`'s (#414): the body text color, so the fade reads
+// as a shadow on a light palette and a glow on a dark one. Above the highlight bar.
+.tn-tabs__scroll-cue {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 24px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+
+  &--start {
+    left: 0;
+    background: linear-gradient(to right, color-mix(in srgb, var(--tn-fg1) 22%, transparent), transparent);
+  }
+
+  &--end {
+    right: 0;
+    background: linear-gradient(to left, color-mix(in srgb, var(--tn-fg1) 22%, transparent), transparent);
+  }
+
+  &--visible {
+    opacity: 1;
+  }
 }
 
 .tn-tabs__highlight-bar {
@@ -96,16 +150,6 @@
 
 // Responsive behavior
 @media (max-width: 768px) {
-  .tn-tabs__header {
-    overflow-x: auto;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-    
-    &::-webkit-scrollbar {
-      display: none;
-    }
-  }
-  
   .tn-tabs--vertical {
     .tn-tabs__header {
       overflow-y: auto;
