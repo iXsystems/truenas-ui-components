@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/angular';
 import { moduleMetadata } from '@storybook/angular';
+import { expect, userEvent, within } from 'storybook/test';
 import { TestIdInspectorComponent } from './testid-inspector.component';
 import { loadHarnessDoc } from '../../.storybook/harness-docs-loader';
 import { TnTabComponent } from '../lib/tab/tab.component';
@@ -535,6 +536,104 @@ export const HorizontalTopHighlight: Story = {
       </div>
     `
   })
+};
+
+export const ScrollingRow: Story = {
+  name: 'Scrolling Row',
+  parameters: {
+    docs: {
+      description: {
+        story: 'A horizontal row with more tabs than fit scrolls sideways with its scrollbar hidden, at any viewport width. A fade at each edge with tabs hidden past it says that it scrolls. The selected tab is brought fully into view on first render, when `selectedIndex` changes and when a partly hidden tab is clicked or tapped, moving the row only as far as needed and never the page. The cues never take a click and are hidden from assistive technology. A row that fits, like the second one here, shows neither.'
+      }
+    }
+  },
+  render: () => ({
+    template: `
+      <div data-testid="overflowing" style="width: 358px; border: 1px solid var(--tn-lines); border-radius: 4px;">
+        <tn-tabs [selectedIndex]="4">
+          <tn-tab label="Configuration"></tn-tab>
+          <tn-tab label="Portals"></tn-tab>
+          <tn-tab label="Initiators Groups"></tn-tab>
+          <tn-tab label="Authorized Access"></tn-tab>
+          <tn-tab label="Targets"></tn-tab>
+          <tn-tab-panel><p>Configuration</p></tn-tab-panel>
+          <tn-tab-panel><p>Portals</p></tn-tab-panel>
+          <tn-tab-panel><p>Initiators Groups</p></tn-tab-panel>
+          <tn-tab-panel><p>Authorized Access</p></tn-tab-panel>
+          <tn-tab-panel><p>Targets</p></tn-tab-panel>
+        </tn-tabs>
+      </div>
+      <div data-testid="fitting" style="width: 358px; margin-top: 24px; border: 1px solid var(--tn-lines); border-radius: 4px;">
+        <tn-tabs>
+          <tn-tab label="Overview"></tn-tab>
+          <tn-tab label="Details"></tn-tab>
+          <tn-tab-panel><p>Overview</p></tn-tab-panel>
+          <tn-tab-panel><p>Details</p></tn-tab-panel>
+        </tn-tabs>
+      </div>
+    `
+  }),
+  // Whether a tab is wholly visible, where the cues sit and what takes a click is layout, which
+  // jsdom does not do; tabs-scroll.spec.ts covers the scroll arithmetic and the cue states.
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // Past a smooth scroll and the cues' opacity transition.
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 600));
+    const parts = (testId: string) => {
+      const group = canvas.getByTestId(testId);
+      return {
+        row: group.querySelector('.tn-tabs__header') as HTMLElement,
+        tabs: Array.from(group.querySelectorAll('button[role="tab"]')) as HTMLElement[],
+        start: group.querySelector('.tn-tabs__scroll-cue--start') as HTMLElement,
+        end: group.querySelector('.tn-tabs__scroll-cue--end') as HTMLElement,
+      };
+    };
+    const shown = (cue: HTMLElement): boolean => getComputedStyle(cue).opacity !== '0';
+    const inView = (row: HTMLElement, tab: HTMLElement): boolean => {
+      const view = row.getBoundingClientRect();
+      const box = tab.getBoundingClientRect();
+      return box.left >= view.left - 1 && box.right <= view.right + 1;
+    };
+
+    const { row, tabs, start, end } = parts('overflowing');
+    await settle();
+    await expect(row.scrollWidth).toBeGreaterThan(row.clientWidth);
+
+    // Opened on the last tab, the row is scrolled to show it whole.
+    await expect(inView(row, tabs[4])).toBe(true);
+    await expect(shown(start)).toBe(true);
+    await expect(shown(end)).toBe(false);
+
+    // Clicking the half-hidden first tab brings it whole into view, and the page stays put.
+    const pageScroll = window.scrollY;
+    await userEvent.click(tabs[0]);
+    await settle();
+    await expect(tabs[0].getAttribute('aria-selected')).toBe('true');
+    await expect(inView(row, tabs[0])).toBe(true);
+    await expect(window.scrollY).toBe(pageScroll);
+    await expect(shown(start)).toBe(false);
+    await expect(shown(end)).toBe(true);
+
+    // A tab already wholly visible does not move the row.
+    const before = row.scrollLeft;
+    await userEvent.click(tabs[1]);
+    await settle();
+    await expect(row.scrollLeft).toBe(before);
+
+    // The cues sit at the row's visible edges, never take a click, and are hidden from assistive technology.
+    const view = row.getBoundingClientRect();
+    await expect(Math.round(end.getBoundingClientRect().right)).toBe(Math.round(view.right));
+    await expect(getComputedStyle(end).pointerEvents).toBe('none');
+    const box = end.getBoundingClientRect();
+    const under = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    await expect(end.contains(under)).toBe(false);
+    await expect(end.getAttribute('aria-hidden')).toBe('true');
+
+    const fitting = parts('fitting');
+    await expect(fitting.row.scrollWidth).toBeLessThanOrEqual(fitting.row.clientWidth);
+    await expect(shown(fitting.start)).toBe(false);
+    await expect(shown(fitting.end)).toBe(false);
+  }
 };
 
 export const TabsComponentHarness: Story = {

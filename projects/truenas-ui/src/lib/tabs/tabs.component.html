@@ -5,15 +5,31 @@
     `aria-required-children` in every Tabs story (#232). `aria-orientation` describes the
     tablist, so it travels with the role.
   -->
-  <div #tabHeader role="tablist" class="tn-tabs__header" [attr.aria-orientation]="orientation()">
-    <ng-content select="tn-tab" />
-    @if (highlightBarVisible()) {
-      <div class="tn-tabs__highlight-bar"
-           [style.left.px]="highlightBarLeft()"
-           [style.width.px]="highlightBarWidth()"
-           [style.top.px]="highlightBarTop()"
-           [style.height.px]="highlightBarHeight()">
-      </div>
+  <div class="tn-tabs__header-frame">
+    <div #tabHeader role="tablist" class="tn-tabs__header" [attr.aria-orientation]="orientation()">
+      <ng-content select="tn-tab" />
+      @if (highlightBarVisible()) {
+        <div class="tn-tabs__highlight-bar"
+             [style.left.px]="highlightBarLeft()"
+             [style.width.px]="highlightBarWidth()"
+             [style.top.px]="highlightBarTop()"
+             [style.height.px]="highlightBarHeight()">
+        </div>
+      }
+    </div>
+
+    <!--
+      Edge cues: a fade at each end of a horizontal tab row with tabs hidden past it (#434).
+      Outside the tablist, which may own nothing but tabs, and outside the scrolling row, so
+      they stay at its visible edges. Decorative and never a hit target.
+    -->
+    @if (orientation() === 'horizontal') {
+      <div class="tn-tabs__scroll-cue tn-tabs__scroll-cue--start"
+           aria-hidden="true"
+           [class.tn-tabs__scroll-cue--visible]="scrollCues.start()"></div>
+      <div class="tn-tabs__scroll-cue tn-tabs__scroll-cue--end"
+           aria-hidden="true"
+           [class.tn-tabs__scroll-cue--visible]="scrollCues.end()"></div>
     }
   </div>
 
