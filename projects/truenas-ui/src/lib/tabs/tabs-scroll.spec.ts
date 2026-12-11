@@ -278,6 +278,21 @@ describe('tn-tabs horizontal scrolling (#434)', () => {
       expect(cueVisible('end')).toBe(false);
     });
 
+    it('shows the left cue at the start of a right-to-left row, where its hidden tabs are', () => {
+      row().style.direction = 'rtl';
+      scrollTo(0);
+      expect(cueVisible('start')).toBe(true);
+      expect(cueVisible('end')).toBe(false);
+    });
+
+    it('shows the right cue at the end of a right-to-left row', () => {
+      row().style.direction = 'rtl';
+      // A right-to-left row's scrollLeft runs from 0 down to minus what is hidden.
+      scrollTo(-(CONTENT - VISIBLE));
+      expect(cueVisible('start')).toBe(false);
+      expect(cueVisible('end')).toBe(true);
+    });
+
     it('hides the cues from assistive technology and keeps them out of the tablist', () => {
       const cues = Array.from(fixture.nativeElement.querySelectorAll('.tn-tabs__scroll-cue')) as HTMLElement[];
       expect(cues.length).toBe(2);

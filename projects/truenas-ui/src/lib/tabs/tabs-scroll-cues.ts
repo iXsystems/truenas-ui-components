@@ -8,11 +8,14 @@ import type { Signal } from '@angular/core';
  */
 const EDGE_TOLERANCE_PX = 1;
 
-/** What `tn-tabs` binds its two edge cues to (#434). */
+/**
+ * What `tn-tabs` binds its two edge cues to (#434). The cues sit at the row's physical
+ * edges, as `tn-table`'s do: `start` is the left one and `end` the right, in either direction.
+ */
 export interface TnTabsScrollCues {
-  /** Tabs are hidden past the start edge: the row is scrolled away from its start. */
+  /** Tabs are hidden past the left edge. */
   start: Signal<boolean>;
-  /** Tabs are hidden past the end edge. */
+  /** Tabs are hidden past the right edge. */
   end: Signal<boolean>;
   /** Re-measure now, for a change no observer sees, such as a tab added or removed. */
   measure(): void;
@@ -26,8 +29,6 @@ export interface TnTabsScrollCues {
  * tabs' widths. `measure()` re-observes the tabs, so the caller calls it when the set of
  * tabs changes. All of it runs outside the zone; the signals notify Angular when an
  * answer actually changes.
- *
- * Physical left/right, as `tn-table`'s cues are.
  *
  * @param row The scrolling tab row, or nothing while there is none to watch.
  */
@@ -44,8 +45,13 @@ export function tnTabsScrollCues(row: () => HTMLElement | null | undefined): TnT
   const measure = (element: HTMLElement): void => {
     const hidden = element.scrollWidth - element.clientWidth;
     const scrolled = Math.abs(element.scrollLeft);
-    start.set(scrolled > EDGE_TOLERANCE_PX);
-    end.set(hidden - scrolled > EDGE_TOLERANCE_PX);
+    // A right-to-left row starts at its right edge and scrolls toward its left, so what has
+    // scrolled away is hidden past the left edge in one direction and the right in the other.
+    const rtl = typeof getComputedStyle === 'function' && getComputedStyle(element).direction === 'rtl';
+    const hiddenLeft = rtl ? hidden - scrolled : scrolled;
+    const hiddenRight = rtl ? scrolled : hidden - scrolled;
+    start.set(hiddenLeft > EDGE_TOLERANCE_PX);
+    end.set(hiddenRight > EDGE_TOLERANCE_PX);
   };
 
   const onScroll = (): void => {
