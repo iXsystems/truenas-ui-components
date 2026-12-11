@@ -92,9 +92,11 @@
 
 // A horizontal row scrolls whenever its tabs overflow it, at any viewport width, so a
 // group in a narrow container can still reach every tab. The scrollbar stays hidden;
-// the edge cues below say that the row scrolls.
+// the edge cues below say that the row scrolls. It scrolls sideways only: the highlight bar is
+// placed by its inline `top` and `height` inside the row, so nothing needs vertical room.
 .tn-tabs--horizontal .tn-tabs__header {
   overflow-x: auto;
+  overflow-y: hidden;
   scrollbar-width: none;
   -ms-overflow-style: none;
 
