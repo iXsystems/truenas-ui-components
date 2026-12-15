@@ -4,7 +4,7 @@ import type { Meta, StoryObj } from '@storybook/angular';
 import { Observable } from 'rxjs';
 import { TestIdInspectorComponent } from './testid-inspector.component';
 import { loadHarnessDoc } from '../../.storybook/harness-docs-loader';
-import { TnChipInputComponent } from '../lib/chip-input/chip-input.component';
+import { TnChipInputComponent, TN_CHIP_INPUT_SEPARATOR_KEYS } from '../lib/chip-input/chip-input.component';
 import { TnFormFieldComponent } from '../lib/form-field/form-field.component';
 
 const harnessDoc = loadHarnessDoc('chip-input');
@@ -32,6 +32,10 @@ const meta: Meta<TnChipInputComponent> = {
     placeholder: { control: 'text', description: 'Placeholder for the empty field' },
     disabled: { control: 'boolean', description: 'Disables the whole control' },
     addOnBlur: { control: 'boolean', description: 'Commit a pending value when the field loses focus' },
+    separatorKeys: {
+      control: 'object',
+      description: 'Keys that commit the text as a chip (Enter always does). Defaults to `TN_CHIP_INPUT_SEPARATOR_KEYS`, which is Enter plus comma unless the app provides its own',
+    },
     allowDuplicates: { control: 'boolean', description: 'Allow the same value to be added more than once' },
     allowCustomValue: { control: 'boolean', description: 'Allow free text not in the suggestion list (off = pick-from-list)' },
     maxChips: { control: 'number', description: 'Maximum number of chips (undefined = no limit)' },
@@ -175,6 +179,28 @@ export const CustomSeparators: Story = {
       </tn-form-field>
     `,
     moduleMetadata: { imports: [TnFormFieldComponent, ReactiveFormsModule] },
+  }),
+  parameters: { controls: { disable: true } },
+};
+
+/**
+ * **Enter only, app-wide.** When chip values can contain a comma (time-based
+ * bandwidth schedules, command-line options), provide
+ * `TN_CHIP_INPUT_SEPARATOR_KEYS` as `['Enter']` at the app root instead of
+ * binding `[separatorKeys]` on every field. An explicit binding still wins.
+ */
+export const EnterOnlyAppWide: Story = {
+  render: () => ({
+    props: { control: new FormControl<string[]>(['08:00,512']) },
+    template: `
+      <tn-form-field label="Bandwidth schedule" hint="Comma stays in the value; press Enter to commit">
+        <tn-chip-input [formControl]="control" placeholder="08:00,512" />
+      </tn-form-field>
+    `,
+    moduleMetadata: {
+      imports: [TnFormFieldComponent, ReactiveFormsModule],
+      providers: [{ provide: TN_CHIP_INPUT_SEPARATOR_KEYS, useValue: ['Enter'] }],
+    },
   }),
   parameters: { controls: { disable: true } },
 };

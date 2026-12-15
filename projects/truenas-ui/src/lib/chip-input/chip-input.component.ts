@@ -65,6 +65,22 @@ export const TN_CHIP_INPUT_LABELS = new InjectionToken<TnChipInputLabels | Signa
   { providedIn: 'root', factory: () => TN_CHIP_INPUT_DEFAULT_LABELS },
 );
 
+/** Separator keys used when neither `[separatorKeys]` nor {@link TN_CHIP_INPUT_SEPARATOR_KEYS} is set. */
+export const TN_CHIP_INPUT_DEFAULT_SEPARATOR_KEYS: readonly string[] = ['Enter', ','];
+
+/**
+ * DI token for the app-wide default of `[separatorKeys]`. Provide it at the app
+ * root when an app's chip values may themselves contain a separator — for
+ * example `['Enter']` where entries such as `08:00,512` or `--chmod=D755,F644`
+ * must stay one chip — instead of binding the same keys on every call site.
+ *
+ * An explicit `[separatorKeys]` binding on `<tn-chip-input>` still wins.
+ */
+export const TN_CHIP_INPUT_SEPARATOR_KEYS = new InjectionToken<readonly string[]>(
+  'TN_CHIP_INPUT_SEPARATOR_KEYS',
+  { providedIn: 'root', factory: () => TN_CHIP_INPUT_DEFAULT_SEPARATOR_KEYS },
+);
+
 let nextId = 0;
 
 /**
@@ -142,10 +158,11 @@ export class TnChipInputComponent<T = string> implements ControlValueAccessor, T
 
   /**
    * Keys that commit the current text as a chip, in addition to `Enter`.
-   * Defaults to `Enter` plus comma. A separator key press never inserts its
-   * own character.
+   * Defaults to {@link TN_CHIP_INPUT_SEPARATOR_KEYS}, which is `Enter` plus
+   * comma unless the app provides its own. A separator key press never
+   * inserts its own character.
    */
-  separatorKeys = input<string[]>(['Enter', ',']);
+  separatorKeys = input<string[]>([...inject(TN_CHIP_INPUT_SEPARATOR_KEYS)]);
 
   /** Commit a pending (non-empty) text value as a chip when the field loses focus. */
   addOnBlur = input<boolean>(false);
