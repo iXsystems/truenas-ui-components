@@ -588,6 +588,49 @@ export const WithFooterActions: Story = {
 };
 
 /**
+ * On a narrow card (a phone, a sidebar column) header actions that don't fit beside the title
+ * drop onto their own row and wrap there, and footer buttons wrap onto further rows, so every
+ * action stays inside the card.
+ */
+export const NarrowWithManyActions: Story = {
+  args: {
+    title: 'S3 Access Keys',
+    elevation: 'medium',
+    padding: 'medium',
+    padContent: true,
+    primaryAction: { label: 'Update License', handler: () => {} },
+    secondaryAction: { label: 'Save Debug', handler: () => {} },
+  },
+  render: (args) => ({
+    props: args,
+    moduleMetadata: {
+      imports: [TnCardHeaderActionsDirective, TnCardFooterActionsDirective, TnButtonComponent],
+    },
+    template: `
+      <div style="width: 358px;">
+        <tn-card
+          [title]="title"
+          [elevation]="elevation"
+          [padding]="padding"
+          [padContent]="padContent"
+          [primaryAction]="primaryAction"
+          [secondaryAction]="secondaryAction">
+          <ng-template tnCardHeaderActions>
+            <tn-button variant="outline" color="default" label="Search sessions" />
+            <tn-button variant="outline" color="default" label="Columns" />
+            <tn-button color="primary" label="Add" />
+          </ng-template>
+          <ng-template tnCardFooterActions>
+            <tn-button variant="outline" color="default" label="File Ticket" />
+          </ng-template>
+          <p>Header and footer actions wrap instead of running past the card edge.</p>
+        </tn-card>
+      </div>
+    `,
+  }),
+};
+
+/**
  * Actions accept an optional `tooltip`, rendered on the button's host element so it
  * still shows on hover while the action is disabled — the standard way to explain
  * why an action is currently unavailable.
