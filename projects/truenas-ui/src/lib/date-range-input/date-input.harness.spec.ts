@@ -57,6 +57,13 @@ describe('TnDateInputHarness', () => {
     expect(component.control.value?.getDate()).toBe(25);
   });
 
+  // The field box (border, background, height) comes from the tnInput directive's
+  // theme styles; a stale selector here once left the date as bare text.
+  it('should draw its field box with the tnInput directive', () => {
+    const wrapper = fixture.nativeElement.querySelector('.tn-date-input-wrapper') as HTMLElement;
+    expect(wrapper.classList).toContain('tn-input-directive');
+  });
+
   it('should report disabled state', async () => {
     const harness = await loader.getHarness(TnDateInputHarness);
     expect(await harness.isDisabled()).toBe(false);

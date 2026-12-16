@@ -79,6 +79,13 @@ describe('TnDateRangeInputHarness', () => {
     expect(await harness.getEndText()).toBe('MM/DD/YYYY');
   });
 
+  // The field box (border, background, height) comes from the tnInput directive's
+  // theme styles; a stale selector here once left the range as bare text.
+  it('should draw its field box with the tnInput directive', () => {
+    const wrapper = fixture.nativeElement.querySelector('.tn-date-range-wrapper') as HTMLElement;
+    expect(wrapper.classList).toContain('tn-input-directive');
+  });
+
   it('should report disabled state', async () => {
     const harness = await loader.getHarness(TnDateRangeInputHarness);
     expect(await harness.isDisabled()).toBe(false);
