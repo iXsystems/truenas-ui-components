@@ -17,7 +17,6 @@ import { allowsCurrentDirectorySelection } from './file-picker.utils';
 import { isPathWithinRoot, normalizeRootPath } from './path-utils';
 import { injectTnFormFieldAria } from '../form-field/form-field-context';
 import { TnIconComponent } from '../icon/icon.component';
-import { TnInputDirective } from '../input/input.directive';
 import { TnTestIdDirective, composeTestId, controlTestId, scopeTestId, type TnTestIdValue } from '../test-id';
 import { injectTnLabels } from '../utils/inject-labels';
 
@@ -25,7 +24,6 @@ import { injectTnLabels } from '../utils/inject-labels';
   selector: 'tn-file-picker',
   standalone: true,
   imports: [
-    TnInputDirective,
     TnIconComponent,
     TnFilePickerPopupComponent,
     OverlayModule,

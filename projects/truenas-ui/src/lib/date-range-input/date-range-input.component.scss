@@ -14,6 +14,24 @@
   align-items: center;
   width: 100%;
   position: relative;
+  // `tnInput` draws the field box (border, background, padding, min-height)
+  // from the global theme styles. Border-box keeps its padding inside that
+  // min-height, the same metrics tn-input's own field uses.
+  box-sizing: border-box;
+
+  // The directive's :focus and :disabled rules only reach a real input; this
+  // wrapper is a div holding several segment inputs.
+  &:focus-within {
+    border-color: var(--tn-primary, #007bff);
+    box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+  }
+
+  &:has(.tn-date-segment:disabled) {
+    background-color: var(--tn-alt-bg1, #f8f9fa);
+    color: var(--tn-fg2, #6c757d);
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
 }
 
 .tn-date-segment-group {
