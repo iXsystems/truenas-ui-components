@@ -231,6 +231,20 @@ describe('TnCardComponent testId support', () => {
     expect(link.getAttribute('data-testid')).toBe('link-view-details');
   });
 
+  it('renders the footer-left box only for a footerLink, so wrapped footer buttons have no blank row above them', () => {
+    const fixture = createHost();
+    fixture.componentInstance.primary.set({ label: 'Save', handler: () => {} });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.tn-card__footer-right')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.tn-card__footer-left')).toBeNull();
+
+    fixture.componentInstance.footerLink.set({ label: 'View details', handler: () => {} });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.tn-card__footer-left .tn-card__footer-link')).toBeTruthy();
+  });
+
   it('does not render data-testid when testId is omitted on actions / status / trigger', () => {
     const fixture = createHost();
     fixture.componentInstance.primary.set({ label: 'X', handler: () => {} });
