@@ -1,7 +1,7 @@
 import type { HarnessLoader } from '@angular/cdk/testing';
 import { parallel } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { Component, LOCALE_ID, ChangeDetectionStrategy } from '@angular/core';
+import { Component, LOCALE_ID, ChangeDetectionStrategy, signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { TnDateInputComponent } from './date-input.component';
@@ -13,10 +13,13 @@ import { TnCalendarHarness } from '../calendar/calendar.harness';
   standalone: true,
   imports: [TnDateInputComponent, ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.Eager,
-  template: `<tn-date-input [formControl]="control" />`,
+  template: `<tn-date-input [formControl]="control" [min]="min()" [max]="max()" [dateFilter]="dateFilter()" />`,
 })
 class DateInputHarnessTestComponent {
   control = new FormControl<Date | null>(null);
+  min = signal<Date | undefined>(undefined);
+  max = signal<Date | undefined>(undefined);
+  dateFilter = signal<((date: Date) => boolean) | undefined>(undefined);
 }
 
 describe('TnDateInputHarness', () => {
@@ -106,6 +109,24 @@ describe('TnDateInputHarness', () => {
   // value because closing disposes the overlay and a fresh calendar opens on the bound
   // date. That is what let `resetInteractionState()` go; if the overlay is ever made to
   // reuse its portal, this is the test that should notice.
+  // `min`, `max` and `dateFilter` used to be declared and never read, so a form passing
+  // `[min]` got a calendar that offered every past day.
+  it('should disable calendar days outside min, max and dateFilter', async () => {
+    component.control.setValue(new Date(2026, 3, 15));
+    component.min.set(new Date(2026, 3, 10, 14, 30));
+    component.max.set(new Date(2026, 3, 20));
+    component.dateFilter.set((date) => date.getDate() !== 12);
+
+    const harness = await loader.getHarness(TnDateInputHarness);
+    await harness.openCalendar();
+
+    const calendar = await TestbedHarnessEnvironment.documentRootLoader(fixture).getHarness(TnCalendarHarness);
+    const enabled = await calendar.getCells({ disabled: false });
+    expect(await parallel(() => enabled.map((cell) => cell.getText()))).toEqual(
+      ['10', '11', '13', '14', '15', '16', '17', '18', '19', '20'],
+    );
+  });
+
   it('should reopen the calendar on the committed value', async () => {
     const harness = await loader.getHarness(TnDateInputHarness);
     const overlay = TestbedHarnessEnvironment.documentRootLoader(fixture);
