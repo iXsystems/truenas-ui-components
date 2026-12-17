@@ -39,8 +39,14 @@ export class TnDateInputComponent implements ControlValueAccessor, OnInit, OnDes
 
   disabled = input<boolean>(false);
   placeholder = input<string>('Select date');
+  /**
+   * Earliest and latest day the calendar offers, inclusive of their own day; days outside
+   * are disabled. They limit the calendar only: a date typed into the segments is not
+   * checked, so a form that must reject one needs its own validator.
+   */
   min = input<Date | undefined>(undefined);
   max = input<Date | undefined>(undefined);
+  /** Days the calendar offers; a day it returns `false` for is disabled. Calendar only, as `min`/`max`. */
   dateFilter = input<((date: Date) => boolean) | undefined>(undefined);
   /**
    * Test-id applied to the date-input container. Rendered under whichever attribute name

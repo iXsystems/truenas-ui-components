@@ -52,6 +52,9 @@
       [startView]="'month'"
       [rangeMode]="false"
       [selected]="value()"
+      [minDate]="min()"
+      [maxDate]="max()"
+      [dateFilter]="dateFilter()"
       (selectedChange)="onDateSelected($event)" />
   </ng-template>
 </div>
