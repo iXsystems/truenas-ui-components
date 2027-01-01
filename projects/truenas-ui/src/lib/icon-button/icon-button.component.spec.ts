@@ -184,6 +184,8 @@ describe('TnIconButtonComponent', () => {
     const button = () => fixture.nativeElement.querySelector('button') as HTMLElement;
     const panel = () => document.querySelector('.tn-tooltip');
     const closeButton = () => document.querySelector('.tn-tooltip__close');
+    const hover = () => fixture.nativeElement.querySelector('.tn-icon-button-wrapper')
+      .dispatchEvent(new MouseEvent('mouseenter'));
 
     function settle(): void {
       jest.advanceTimersByTime(1);
@@ -216,12 +218,30 @@ describe('TnIconButtonComponent', () => {
       settle();
       expect(closeButton()).toBeNull();
 
-      button().dispatchEvent(new MouseEvent('mouseenter'));
+      hover();
       settle();
 
       expect(panel()).not.toBeNull();
       expect(closeButton()).toBeNull();
     });
+  });
+
+  // A disabled button gets no pointer events, so a tooltip hosted on it never opens.
+  it('hosts the tooltip outside the disabled button and still describes the button with it', () => {
+    fixture.componentRef.setInput('ariaLabel', 'Delete');
+    fixture.componentRef.setInput('tooltip', 'You do not have permission to delete this.');
+    fixture.componentRef.setInput('disabled', true);
+    fixture.detectChanges();
+
+    const button = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    const tooltipHost = fixture.debugElement.query(By.directive(TnTooltipDirective)).nativeElement as HTMLElement;
+
+    expect(button.disabled).toBe(true);
+    expect(tooltipHost).not.toBe(button);
+    expect(tooltipHost.contains(button)).toBe(true);
+
+    const description = document.getElementById(button.getAttribute('aria-describedby')!);
+    expect(description?.textContent).toBe('You do not have permission to delete this.');
   });
 
   it('only sets aria-describedby when a tooltip is present', () => {

@@ -153,6 +153,18 @@ export const Disabled: Story = {
   },
 };
 
+/** A disabled button still shows its tooltip, which is where to say why the action is unavailable. */
+export const DisabledWithTooltip: Story = {
+  args: {
+    name: 'delete',
+    size: 'md',
+    library: 'mdi',
+    disabled: true,
+    ariaLabel: 'Delete',
+    tooltip: 'You do not have permission to delete this.',
+  },
+};
+
 export const CustomColor: Story = {
   args: {
     name: 'heart',
