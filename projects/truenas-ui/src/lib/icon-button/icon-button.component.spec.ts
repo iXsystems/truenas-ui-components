@@ -244,6 +244,21 @@ describe('TnIconButtonComponent', () => {
     expect(description?.textContent).toBe('You do not have permission to delete this.');
   });
 
+  it('watches its subtree only while it has a tooltip', () => {
+    const observe = jest.spyOn(MutationObserver.prototype, 'observe');
+    const wrapper = fixture.nativeElement.querySelector('.tn-icon-button-wrapper');
+
+    fixture.componentRef.setInput('disabled', true);
+    fixture.detectChanges();
+    expect(observe).not.toHaveBeenCalledWith(wrapper, expect.anything());
+
+    fixture.componentRef.setInput('tooltip', 'Click me');
+    fixture.detectChanges();
+    expect(observe).toHaveBeenCalledWith(wrapper, expect.anything());
+
+    observe.mockRestore();
+  });
+
   it('only sets aria-describedby when a tooltip is present', () => {
     const button = fixture.nativeElement.querySelector('button');
     // No tooltip → no dangling reference to an unrendered tooltip element.

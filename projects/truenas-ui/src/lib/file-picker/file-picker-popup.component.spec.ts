@@ -99,7 +99,11 @@ describe('TnFilePickerPopupComponent', () => {
   });
 
   describe('Date Formatting', () => {
+    afterEach(() => jest.useRealTimers());
+
     it('should format dates with relative formatting', () => {
+      // Mid-year, so that three days ago is in the current year whenever the test runs.
+      jest.useFakeTimers({ now: new Date(2026, 5, 15, 12, 0) });
       const today = new Date();
       const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
       const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
