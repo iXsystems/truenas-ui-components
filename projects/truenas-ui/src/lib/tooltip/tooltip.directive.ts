@@ -317,17 +317,20 @@ export class TnTooltipDirective implements AfterViewInit, OnDestroy {
    * retriggering this. `aria-describedby` stays outside the filter, so `AriaDescriber` cannot
    * loop it.
    *
-   * None of that can matter on a host that is itself the control (`<button tnTooltip>`,
-   * `tn-icon-button`'s inner button — the overwhelming majority) while its tooltip is a plain
+   * None of that can matter on a host that is itself the control (`<button tnTooltip>`) while its tooltip is a plain
    * hover one: `_ariaTarget` is the host whatever the subtree does, and the rest is read only on
    * the way to pinning something. A table rendering hundreds of tooltip'd action buttons would
    * otherwise carry hundreds of live subtree observers with nothing to report, so those hosts go
    * unobserved until their message turns pinnable — or until `stick()` pins one anyway, which it
    * will do on a message the host click never would have.
+   *
+   * Nor can it matter without a message: there is nothing to describe or pin. `tn-icon-button` hosts
+   * the directive on a wrapper whether or not it was given a tooltip, and one without stays unobserved.
    */
   private _observeHost(): void {
     const host = this._elementRef.nativeElement as HTMLElement;
-    const needed = this._isPinnable() || this._isSticky || !host.matches(INTERACTIVE_SELECTOR);
+    const needed = this._isPinnable() || this._isSticky
+      || (!!this.message() && !host.matches(INTERACTIVE_SELECTOR));
 
     if (!needed) {
       this._disconnectHostObserver();

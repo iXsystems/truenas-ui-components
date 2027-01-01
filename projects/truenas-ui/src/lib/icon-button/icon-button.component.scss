@@ -3,6 +3,16 @@
   width: fit-content;
 }
 
+// Hosts the tooltip. A disabled <button> gets no pointer events, so on a disabled
+// button they go to this wrapper instead, and so does the cursor.
+.tn-icon-button-wrapper {
+  display: inline-flex; // like the button, so the wrapper adds no line box of its own
+
+  &--disabled {
+    cursor: not-allowed;
+  }
+}
+
 .tn-icon-button {
   position: relative; // anchor for projected badges
   display: inline-flex;
@@ -47,7 +57,6 @@
 
   &:disabled {
     opacity: 0.5;
-    cursor: not-allowed;
     pointer-events: none;
   }
 }

@@ -45,18 +45,23 @@ function createHost(providers: unknown[] = []) {
   return fixture;
 }
 
-/** Hovers `element`, reads the text of the tooltip that pops up, then hovers away again. */
+/**
+ * Hovers `element`, reads the text of the tooltip that pops up, then hovers away again.
+ *
+ * The events bubble because a real pointer enters and leaves the element's ancestors with it, and
+ * `tn-icon-button` hosts its tooltip on a wrapper around its button.
+ */
 async function showTooltip(
   fixture: ComponentFixture<HostComponent>,
   element: HTMLElement,
 ): Promise<string | undefined> {
-  element.dispatchEvent(new MouseEvent('mouseenter'));
+  element.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
   await new Promise((resolve) => setTimeout(resolve));
   fixture.detectChanges();
 
   const text = document.querySelector('.tn-tooltip')?.textContent ?? undefined;
 
-  element.dispatchEvent(new MouseEvent('mouseleave'));
+  element.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }));
   await new Promise((resolve) => setTimeout(resolve));
   fixture.detectChanges();
   return text;
@@ -170,8 +175,6 @@ describe('TnCardComponent testId support', () => {
     fixture.detectChanges();
 
     const trigger = fixture.nativeElement.querySelector('.tn-card__menu button') as HTMLElement;
-    // The tooltip has to hang off the focusable button rather than the tn-icon-button host, or
-    // neither the description nor the focus trigger reaches a keyboard user.
     expect(await showTooltip(fixture, trigger)).toBe('More Actions');
     // No description while the tooltip only repeats the trigger's accessible name —
     // AriaDescriber skips it so a screen reader does not read the same string twice.

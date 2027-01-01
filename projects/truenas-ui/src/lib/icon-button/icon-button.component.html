@@ -1,22 +1,33 @@
-<button
-  #button
-  type="button"
-  tnTestIdType="button"
-  [ngClass]="classes()"
-  [disabled]="disabled()"
-  [attr.aria-label]="effectiveAriaLabel()"
-  [attr.aria-expanded]="ariaExpanded()"
-  [tnTestId]="testId()"
+<!--
+  The tooltip sits on a wrapper, not on the button: a disabled <button> gets no
+  pointer events, and a disabled action is the one that most needs to say why.
+  The tooltip's description still lands on the button, the wrapper's single
+  interactive descendant.
+-->
+<span
+  class="tn-icon-button-wrapper"
+  [class.tn-icon-button-wrapper--disabled]="disabled()"
   [tnTooltip]="tooltip() || ''"
   [tnTooltipPosition]="tooltipPosition()"
   [tnTooltipSticky]="tooltipSticky()"
-  (click)="onClick.emit($event)"
 >
-  <tn-icon
-    [name]="name()"
-    [size]="size()"
-    [color]="color()"
-    [library]="library()"
-    [ngClass]="iconClass()" />
-  <ng-content />
-</button>
+  <button
+    #button
+    type="button"
+    tnTestIdType="button"
+    [ngClass]="classes()"
+    [disabled]="disabled()"
+    [attr.aria-label]="effectiveAriaLabel()"
+    [attr.aria-expanded]="ariaExpanded()"
+    [tnTestId]="testId()"
+    (click)="onClick.emit($event)"
+  >
+    <tn-icon
+      [name]="name()"
+      [size]="size()"
+      [color]="color()"
+      [library]="library()"
+      [ngClass]="iconClass()" />
+    <ng-content />
+  </button>
+</span>
